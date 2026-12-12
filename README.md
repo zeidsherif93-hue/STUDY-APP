@@ -12,8 +12,8 @@ Android study companion built with Kotlin and Jetpack Compose.
 - Live indication of whether the Accessibility focus guard is enabled.
 - Last selected PDF URI and study preferences are saved for reopening.
 - Persistent theme, sound-toggle, and alert-toggle preferences.
-- A local written-response area for PDF lessons; typed answers can be saved on-device.
-- Essay answer photo attachment from the Android document picker, with persisted URI and an in-app preview decoded at a bounded resolution to reduce memory use. This is image intake only; it does not perform OCR or grading.
+- A local written-response area for PDF lessons; typed answers are auto-saved per PDF lesson and remain available when switching between lessons.
+- Essay answer photo capture from the camera on Android 10+ or selection from the gallery/document picker, with each image saved per PDF lesson and an in-app preview decoded at a bounded resolution to reduce memory use. This is image intake only; it does not perform OCR or grading.
 - Focus timer state and deadline restoration are covered by pure JVM tests; essay-photo sampling limits are also covered by JVM tests.
 - Basic adaptive practice: difficulty changes the number of answer choices, and the next level adjusts based on the previous quiz score. Per-PDF, per-lesson attempt counts, latest scores, and best scores are saved locally; the selected lesson is restored when reopening a PDF. Simple Arabic commands can change difficulty and question counts.
 - Daily focus-minute totals stored on-device.
@@ -42,6 +42,6 @@ Open with Android Studio or run:
 gradle assembleDebug
 ```
 
-Application ID: `com.elitepath.study`
+Application version: `0.6.0` (versionCode 6)\nApplication ID: `com.elitepath.study`
 Minimum Android: API 26
 Target Android: API 35
