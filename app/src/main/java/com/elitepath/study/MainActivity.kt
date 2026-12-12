@@ -17,6 +17,9 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.app.AlarmManager
+import android.content.Context
+import android.media.RingtoneManager
 import android.os.Build
 import java.time.LocalDate
 import androidx.activity.ComponentActivity
@@ -74,6 +77,14 @@ private fun StudyApp() {
     var dark by remember { mutableStateOf(prefs.getBoolean("dark_mode", true)) }
     var sound by remember { mutableStateOf(prefs.getBoolean("sound_enabled", true)) }
     var alerts by remember { mutableStateOf(prefs.getBoolean("alerts_enabled", true)) }
+    var ringtoneUri by remember { mutableStateOf(prefs.getString("alert_ringtone_uri", null)) }
+    val ringtonePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            ringtoneUri = uri.toString()
+            prefs.edit().putString("alert_ringtone_uri", ringtoneUri).apply()
+        }
+    }
     val clickTone = remember { ToneGenerator(AudioManager.STREAM_SYSTEM, 28) }
     DisposableEffect(Unit) { onDispose { clickTone.release() } }
     fun playClick() { if (sound) clickTone.startTone(ToneGenerator.TONE_PROP_BEEP, 45) }
@@ -101,7 +112,7 @@ private fun StudyApp() {
                 when (page) {
                     0 -> FocusScreen(panel, fg, alerts, ::playClick)
                     1 -> PdfScreen(panel, fg, ::playClick)
-                    else -> SettingsScreen(panel, fg, dark, { playClick(); dark = it }, sound, { playClick(); sound = it }, alerts, { playClick(); alerts = it })
+                    else -> SettingsScreen(panel, fg, dark, { playClick(); dark = it }, sound, { playClick(); sound = it }, alerts, { playClick(); alerts = it }, ringtoneUri, { playClick(); ringtonePicker.launch(arrayOf("audio/*")) })
                 }
                 if (showSectionIntro) {
                     val introTitle = listOf("ابدأ جلسة تركيز", "ذاكر من ملفاتك", "خصص التطبيق")[page]
@@ -200,7 +211,15 @@ private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, click: () -> U
     var config by remember { mutableStateOf(false) }
     var periodFinished by remember { mutableStateOf(prefs.getBoolean("focus_period_finished", false)) }
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
-    LaunchedEffect(active, deadline) {
+    LaunchedEffect(active, deadline, onRest, alerts, ringtoneUri) {
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val alarmIntent = PendingIntent.getBroadcast(context, 4102, Intent(context, FocusAlarmReceiver::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        if (active && alerts && deadline > System.currentTimeMillis()) {
+            val alarmAction = PendingIntent.getBroadcast(context, 4102, Intent(context, FocusAlarmReceiver::class.java).putExtra("is_rest", onRest).putExtra("ringtone_uri", ringtoneUri), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, deadline, alarmAction)
+        } else {
+            alarmManager.cancel(alarmIntent)
+        }
         if (active) {
             while (true) {
                 val remaining = FocusSessionClock.remainingSeconds(deadline, System.currentTimeMillis())
@@ -232,20 +251,7 @@ private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, click: () -> U
                 todayMinutes += study
                 prefs.edit().putString("stats_day", todayKey).putInt("stats_minutes", todayMinutes).apply()
             }
-            if (alerts && (Build.VERSION.SDK_INT < 33 || context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)) {
-                val manager = context.getSystemService(NotificationManager::class.java)
-                val channelId = "study_focus_periods"
-                if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(NotificationChannel(channelId, "تنبيهات جلسة التركيز", NotificationManager.IMPORTANCE_DEFAULT))
-                val openApp = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-                val notification = Notification.Builder(context, channelId)
-                    .setSmallIcon(android.R.drawable.ic_dialog_info)
-                    .setContentTitle(if (onRest) "انتهت الراحة" else "انتهت فترة الدراسة")
-                    .setContentText("ارجع إلى التطبيق لاختيار الخطوة التالية.")
-                    .setContentIntent(openApp)
-                    .setAutoCancel(true)
-                    .build()
-                manager.notify(4102, notification)
-            }
+            // The scheduled alarm receiver posts the notification even when the app is backgrounded.
             periodFinished = true
             prefs.edit().putBoolean("focus_period_finished", true).putBoolean("focus_active", false).apply()
         }
@@ -806,17 +812,19 @@ private fun PdfScreen(panel: Color, fg: Color, click: () -> Unit) {
 }
 
 @Composable
-private fun SettingsScreen(panel: Color, fg: Color, dark: Boolean, setDark: (Boolean) -> Unit, sound: Boolean, setSound: (Boolean) -> Unit, alerts: Boolean, setAlerts: (Boolean) -> Unit) {
+private fun SettingsScreen(panel: Color, fg: Color, dark: Boolean, setDark: (Boolean) -> Unit, sound: Boolean, setSound: (Boolean) -> Unit, alerts: Boolean, setAlerts: (Boolean) -> Unit, ringtoneUri: String?, chooseRingtone: () -> Unit) {
     Card(colors = CardDefaults.cardColors(containerColor = panel), shape = RoundedCornerShape(24.dp)) {
         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text("تخصيص التجربة", color = fg, fontSize = 21.sp, fontWeight = FontWeight.Bold)
             SettingRow("الوضع الداكن", dark, setDark, fg)
             SettingRow("صوت النقر داخل التطبيق", sound, setSound, fg)
             SettingRow("التنبيهات", alerts, setAlerts, fg)
+            OutlinedButton(onClick = chooseRingtone, modifier = Modifier.fillMaxWidth(), enabled = alerts) { Text(if (ringtoneUri == null) "اختيار نغمة التنبيه من الجهاز" else "تغيير نغمة التنبيه") }
+            Text(if (ringtoneUri == null) "سيستخدم Android نغمة الإشعارات الافتراضية." else "تم اختيار نغمة مخصصة لهذا الجهاز.", color = fg, fontSize = 12.sp)
             HorizontalDivider()
             Text("اللغة الحالية: العربية", color = fg)
             Text("صلاحيات إدارة التطبيقات والإشعارات ستحتاج موافقة صريحة، وتخضع لحدود نظام Android.", color = fg, fontSize = 13.sp)
-            Text("STUDY SPACE • 0.9.1", color = Gold, fontSize = 12.sp)
+            Text("STUDY SPACE • 0.9.3", color = Gold, fontSize = 12.sp)
         }
     }
 }
