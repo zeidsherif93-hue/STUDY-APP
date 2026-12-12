@@ -35,6 +35,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -142,25 +143,50 @@ private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, click: () -> U
     var rest by remember { mutableIntStateOf(prefs.getInt("rest_minutes", 5)) }
     var rounds by remember { mutableIntStateOf(prefs.getInt("round_count", 4)) }
     var continuous by remember { mutableStateOf(prefs.getBoolean("continuous_mode", false)) }
-    var seconds by remember { mutableIntStateOf(study * 60) }
-    var active by remember { mutableStateOf(false) }
-    var onRest by remember { mutableStateOf(false) }
-    var done by remember { mutableIntStateOf(0) }
+    val restoredActive = remember { prefs.getBoolean("focus_active", false) }
+    val restoredDeadline = remember { prefs.getLong("focus_deadline_ms", 0L) }
+    var deadline by remember { mutableLongStateOf(restoredDeadline) }
+    var seconds by remember {
+        mutableIntStateOf(
+            if (restoredActive && restoredDeadline > 0L)
+                FocusSessionClock.remainingSeconds(restoredDeadline, System.currentTimeMillis())
+            else prefs.getInt("focus_remaining_seconds", study * 60)
+        )
+    }
+    var active by remember { mutableStateOf(restoredActive && restoredDeadline > 0L) }
+    var onRest by remember { mutableStateOf(prefs.getBoolean("focus_on_rest", false)) }
+    var done by remember { mutableIntStateOf(prefs.getInt("focus_completed_rounds", 0)) }
     val todayKey = LocalDate.now().toString()
     var todayMinutes by remember { mutableIntStateOf(if (prefs.getString("stats_day", "") == todayKey) prefs.getInt("stats_minutes", 0) else 0) }
     var config by remember { mutableStateOf(false) }
-    var periodFinished by remember { mutableStateOf(false) }
+    var periodFinished by remember { mutableStateOf(prefs.getBoolean("focus_period_finished", false)) }
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
-    LaunchedEffect(active) { prefs.edit().putBoolean("focus_active", active).apply() }
+    LaunchedEffect(active, deadline) {
+        if (active) {
+            while (true) {
+                val remaining = FocusSessionClock.remainingSeconds(deadline, System.currentTimeMillis())
+                seconds = remaining
+                if (remaining == 0) break
+                delay(250)
+            }
+        }
+    }
+    LaunchedEffect(active, seconds, onRest, done, periodFinished) {
+        prefs.edit()
+            .putBoolean("focus_active", active)
+            .putLong("focus_deadline_ms", deadline)
+            .putInt("focus_remaining_seconds", seconds)
+            .putBoolean("focus_on_rest", onRest)
+            .putInt("focus_completed_rounds", done)
+            .putBoolean("focus_period_finished", periodFinished)
+            .apply()
+    }
     LaunchedEffect(study, rest, rounds, continuous) {
         prefs.edit().putInt("study_minutes", study).putInt("rest_minutes", rest)
             .putInt("round_count", rounds).putBoolean("continuous_mode", continuous).apply()
     }
     LaunchedEffect(active, seconds, alerts) {
-        if (active && seconds > 0) {
-            delay(1000)
-            seconds = (seconds - 1).coerceAtLeast(0)
-        } else if (active && seconds == 0) {
+        if (active && seconds == 0) {
             active = false
             if (!onRest) {
                 done++
@@ -182,6 +208,7 @@ private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, click: () -> U
                 manager.notify(4102, notification)
             }
             periodFinished = true
+            prefs.edit().putBoolean("focus_period_finished", true).putBoolean("focus_active", false).apply()
         }
     }
     Card(colors = CardDefaults.cardColors(containerColor = panel), shape = RoundedCornerShape(24.dp)) {
@@ -198,8 +225,18 @@ private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, click: () -> U
             Text("إجمالي تركيز اليوم: $todayMinutes دقيقة", color = Cyan, fontWeight = FontWeight.SemiBold)
             if (periodFinished) Text("انتهت الفترة. اختر الخطوة التالية.", color = Gold, fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(onClick = { click(); active = !active }, modifier = Modifier.weight(1f)) { Text(if (active) "إيقاف مؤقت" else "ابدأ") }
-                OutlinedButton(onClick = { click(); active = false; onRest = false; periodFinished = false; seconds = study * 60; done = 0 }, modifier = Modifier.weight(1f)) { Text("إعادة") }
+                Button(onClick = {
+                    click()
+                    if (active) {
+                        seconds = FocusSessionClock.remainingSeconds(deadline, System.currentTimeMillis())
+                        active = false
+                    } else {
+                        deadline = FocusSessionClock.deadlineAfter(System.currentTimeMillis(), seconds)
+                        active = true
+                        periodFinished = false
+                    }
+                }, modifier = Modifier.weight(1f)) { Text(if (active) "إيقاف مؤقت" else "ابدأ") }
+                OutlinedButton(onClick = { click(); active = false; onRest = false; periodFinished = false; seconds = study * 60; deadline = 0L; done = 0 }, modifier = Modifier.weight(1f)) { Text("إعادة") }
             }
             OutlinedButton(onClick = { click(); config = true }, modifier = Modifier.fillMaxWidth()) { Text("إعداد الجلسة") }
             if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
@@ -237,16 +274,16 @@ private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, click: () -> U
         confirmButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (!continuous && done >= rounds) {
-                    Button(onClick = { periodFinished = false; active = false; onRest = false; seconds = study * 60 }) { Text("إنهاء") }
+                    Button(onClick = { periodFinished = false; active = false; onRest = false; seconds = study * 60; deadline = 0L }) { Text("إنهاء") }
                 } else {
-                    Button(onClick = { periodFinished = false; onRest = false; seconds = study * 60; active = true }) { Text(if (onRest) "ابدأ الدراسة" else "الفترة التالية") }
+                    Button(onClick = { periodFinished = false; onRest = false; seconds = study * 60; deadline = FocusSessionClock.deadlineAfter(System.currentTimeMillis(), seconds); active = true }) { Text(if (onRest) "ابدأ الدراسة" else "الفترة التالية") }
                 }
                 if (!continuous && !onRest && done < rounds) {
-                    OutlinedButton(onClick = { periodFinished = false; onRest = true; seconds = rest * 60; active = true }) { Text("راحة") }
+                    OutlinedButton(onClick = { periodFinished = false; onRest = true; seconds = rest * 60; deadline = FocusSessionClock.deadlineAfter(System.currentTimeMillis(), seconds); active = true }) { Text("راحة") }
                 }
             }
         },
-        dismissButton = { TextButton(onClick = { periodFinished = false; active = false; onRest = false; seconds = study * 60 }) { Text("إنهاء الجلسة") } }
+        dismissButton = { TextButton(onClick = { periodFinished = false; active = false; onRest = false; seconds = study * 60; deadline = 0L }) { Text("إنهاء الجلسة") } }
     )
     if (config) AlertDialog(
         onDismissRequest = { config = false }, containerColor = panel,
@@ -267,7 +304,7 @@ private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, click: () -> U
                 }
             }
         },
-        confirmButton = { Button(onClick = { config = false; active = false; onRest = false; periodFinished = false; seconds = study * 60; done = 0 }) { Text("حفظ") } }
+        confirmButton = { Button(onClick = { config = false; active = false; onRest = false; periodFinished = false; seconds = study * 60; deadline = 0L; done = 0 }) { Text("حفظ") } }
     )
 }
 
