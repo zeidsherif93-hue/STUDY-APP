@@ -47,10 +47,15 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun StudyApp() {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("study_settings", 0) }
     var page by remember { mutableIntStateOf(0) }
-    var dark by remember { mutableStateOf(true) }
-    var sound by remember { mutableStateOf(true) }
-    var alerts by remember { mutableStateOf(true) }
+    var dark by remember { mutableStateOf(prefs.getBoolean("dark_mode", true)) }
+    var sound by remember { mutableStateOf(prefs.getBoolean("sound_enabled", true)) }
+    var alerts by remember { mutableStateOf(prefs.getBoolean("alerts_enabled", true)) }
+    LaunchedEffect(dark, sound, alerts) {
+        prefs.edit().putBoolean("dark_mode", dark).putBoolean("sound_enabled", sound).putBoolean("alerts_enabled", alerts).apply()
+    }
     val bg = if (dark) Ink else Color(0xFFF2F5F8)
     val panel = if (dark) Panel else Color.White
     val fg = if (dark) Color.White else Color(0xFF172033)
@@ -82,39 +87,29 @@ private fun FocusScreen(panel: Color, fg: Color) {
     var allowedApps by remember { mutableStateOf(prefs.getStringSet("allowed_apps", emptySet())?.toSet() ?: emptySet()) }
     var showApps by remember { mutableStateOf(false) }
     val installedApps = remember { context.packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), PackageManager.MATCH_ALL).map { it.activityInfo.packageName to it.loadLabel(context.packageManager).toString() }.filter { it.first != context.packageName }.distinctBy { it.first }.sortedBy { it.second.lowercase() } }
-    var study by remember { mutableIntStateOf(25) }
-    var rest by remember { mutableIntStateOf(5) }
-    var rounds by remember { mutableIntStateOf(4) }
-    var continuous by remember { mutableStateOf(false) }
-    var seconds by remember { mutableIntStateOf(1500) }
+    var study by remember { mutableIntStateOf(prefs.getInt("study_minutes", 25)) }
+    var rest by remember { mutableIntStateOf(prefs.getInt("rest_minutes", 5)) }
+    var rounds by remember { mutableIntStateOf(prefs.getInt("round_count", 4)) }
+    var continuous by remember { mutableStateOf(prefs.getBoolean("continuous_mode", false)) }
+    var seconds by remember { mutableIntStateOf(study * 60) }
     var active by remember { mutableStateOf(false) }
     var onRest by remember { mutableStateOf(false) }
     var done by remember { mutableIntStateOf(0) }
     var config by remember { mutableStateOf(false) }
+    var periodFinished by remember { mutableStateOf(false) }
     LaunchedEffect(active) { prefs.edit().putBoolean("focus_active", active).apply() }
+    LaunchedEffect(study, rest, rounds, continuous) {
+        prefs.edit().putInt("study_minutes", study).putInt("rest_minutes", rest)
+            .putInt("round_count", rounds).putBoolean("continuous_mode", continuous).apply()
+    }
     LaunchedEffect(active, seconds) {
         if (active && seconds > 0) {
             delay(1000)
             seconds = (seconds - 1).coerceAtLeast(0)
         } else if (active && seconds == 0) {
             active = false
-            if (onRest) {
-                onRest = false
-                seconds = study * 60
-            } else {
-                done++
-                if (continuous) {
-                    onRest = false
-                    seconds = study * 60
-                } else if (done >= rounds) {
-                    onRest = false
-                    seconds = study * 60
-                    active = false
-                } else {
-                    onRest = true
-                    seconds = rest * 60
-                }
-            }
+            if (!onRest) done++
+            periodFinished = true
         }
     }
     Card(colors = CardDefaults.cardColors(containerColor = panel), shape = RoundedCornerShape(24.dp)) {
@@ -126,11 +121,13 @@ private fun FocusScreen(panel: Color, fg: Color) {
             Text(if (onRest) "وقت الراحة" else "جلسة التركيز", color = fg, fontSize = 21.sp, fontWeight = FontWeight.Bold)
             Text("%02d:%02d".format(seconds / 60, seconds % 60), color = Gold, fontSize = 48.sp, fontWeight = FontWeight.Bold)
             Text("الفترات المكتملة: " + done, color = fg)
+            if (periodFinished) Text("انتهت الفترة. اختر الخطوة التالية.", color = Gold, fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Button(onClick = { active = !active }, modifier = Modifier.weight(1f)) { Text(if (active) "إيقاف مؤقت" else "ابدأ") }
                 OutlinedButton(onClick = { active = false; onRest = false; seconds = study * 60; done = 0 }, modifier = Modifier.weight(1f)) { Text("إعادة") }
             }
             OutlinedButton(onClick = { config = true }, modifier = Modifier.fillMaxWidth()) { Text("إعداد الجلسة") }
+            Text("الحظر يعتمد على خدمة إمكانية الوصول وقد يتوقف إذا عُطّلت من إعدادات Android.", color = Gold, fontSize = 11.sp)
         }
     }
     if (showApps) AlertDialog(
@@ -153,6 +150,25 @@ private fun FocusScreen(panel: Color, fg: Color) {
         confirmButton = { Button(onClick = { showApps = false }) { Text("تم") } },
         dismissButton = { TextButton(onClick = { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }) { Text("تفعيل قفل التركيز") } }
     )
+    if (periodFinished) AlertDialog(
+        onDismissRequest = { },
+        containerColor = panel,
+        title = { Text(if (onRest) "انتهت الراحة" else "انتهت فترة الدراسة", color = fg) },
+        text = { Text("الفترات المكتملة: $done من " + if (continuous) "∞" else rounds.toString(), color = fg) },
+        confirmButton = {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (!continuous && done >= rounds) {
+                    Button(onClick = { periodFinished = false; active = false; onRest = false; seconds = study * 60 }) { Text("إنهاء") }
+                } else {
+                    Button(onClick = { periodFinished = false; onRest = false; seconds = study * 60; active = true }) { Text(if (onRest) "ابدأ الدراسة" else "الفترة التالية") }
+                }
+                if (!continuous && !onRest && done < rounds) {
+                    OutlinedButton(onClick = { periodFinished = false; onRest = true; seconds = rest * 60; active = true }) { Text("راحة") }
+                }
+            }
+        },
+        dismissButton = { TextButton(onClick = { periodFinished = false; active = false; onRest = false; seconds = study * 60 }) { Text("إنهاء الجلسة") } }
+    )
     if (config) AlertDialog(
         onDismissRequest = { config = false }, containerColor = panel,
         title = { Text("إعداد الجلسة", color = fg) },
@@ -172,7 +188,7 @@ private fun FocusScreen(panel: Color, fg: Color) {
                 }
             }
         },
-        confirmButton = { Button(onClick = { config = false; active = false; onRest = false; seconds = study * 60; done = 0 }) { Text("حفظ") } }
+        confirmButton = { Button(onClick = { config = false; active = false; onRest = false; periodFinished = false; seconds = study * 60; done = 0 }) { Text("حفظ") } }
     )
 }
 
