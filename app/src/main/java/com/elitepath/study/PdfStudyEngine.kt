@@ -27,14 +27,14 @@ object PdfStudyEngine {
 
 
     fun normalizeExtractedText(text: String): String = text
-        .replace("\\r\\n", "\\n")
-        .replace('\\r', '\\n')
-        .replace(Regex("(?<=[A-Za-z])-\\n(?=[A-Za-z])"), "")
-        .replace(Regex("[\\t\\x0B\\f]+"), " ")
-        .replace(Regex(" *\\n *"), "\\n")
-        .replace(Regex("(?<!\\n)\\n(?!\\n)"), " ")
+        .replace("\r\n", "\n")
+        .replace('\r', '\n')
+        .replace(Regex("(?<=[A-Za-z])-\n(?=[A-Za-z])"), "")
+        .replace(Regex("[\t\u000B\f]+"), " ")
+        .replace(Regex(" *\n *"), "\n")
+        .replace(Regex("(?<!\n)\n(?!\n)"), " ")
         .replace(Regex(" {2,}"), " ")
-        .replace(Regex("\\n{3,}"), "\\n\\n")
+        .replace(Regex("\n{3,}"), "\n\n")
         .trim()
 
     fun makePracticeQuestions(text: String, limit: Int, optionCount: Int = 4): List<StudyQuestion> {
