@@ -20,10 +20,22 @@ object PdfStudyEngine {
         PDFBoxResourceLoader.init(context.applicationContext)
         context.contentResolver.openInputStream(uri)?.use { stream ->
             PDDocument.load(stream).use { document ->
-                PDFTextStripper().getText(document).trim()
+                normalizeExtractedText(PDFTextStripper().getText(document))
             }
         } ?: throw IllegalStateException("تعذر فتح ملف PDF")
     }
+
+
+    fun normalizeExtractedText(text: String): String = text
+        .replace("\\r\\n", "\\n")
+        .replace('\\r', '\\n')
+        .replace(Regex("(?<=[A-Za-z])-\\n(?=[A-Za-z])"), "")
+        .replace(Regex("[\\t\\x0B\\f]+"), " ")
+        .replace(Regex(" *\\n *"), "\\n")
+        .replace(Regex("(?<!\\n)\\n(?!\\n)"), " ")
+        .replace(Regex(" {2,}"), " ")
+        .replace(Regex("\\n{3,}"), "\\n\\n")
+        .trim()
 
     fun makePracticeQuestions(text: String, limit: Int, optionCount: Int = 4): List<StudyQuestion> {
         val stopWords = setOf(
