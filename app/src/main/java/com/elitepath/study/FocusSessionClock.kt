@@ -7,8 +7,8 @@ object FocusSessionClock {
     fun remainingSeconds(deadlineMillis: Long, nowMillis: Long): Int {
         if (deadlineMillis <= nowMillis) return 0
         val remainingMillis = deadlineMillis - nowMillis
-        return ((remainingMillis + 999L) / 1_000L)
-            .coerceAtMost(Int.MAX_VALUE.toLong())
-            .toInt()
+        val wholeSeconds = remainingMillis / 1_000L
+        val roundedSeconds = wholeSeconds + if (remainingMillis % 1_000L == 0L) 0L else 1L
+        return roundedSeconds.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
     }
 }
