@@ -1,4 +1,5 @@
 import java.net.URL
+import org.gradle.api.GradleException
 
 plugins {
     id("com.android.application")
@@ -10,8 +11,12 @@ val releaseStorePassword = System.getenv("RELEASE_STORE_PASSWORD")
 val releaseKeyAlias = System.getenv("RELEASE_KEY_ALIAS")
 val releaseKeyPassword = System.getenv("RELEASE_KEY_PASSWORD")
 val hasReleaseSigning = listOf(releaseStoreFile, releaseStorePassword, releaseKeyAlias, releaseKeyPassword).all { !it.isNullOrBlank() }
+val buildingRelease = gradle.startParameter.taskNames.any { it.contains("release", ignoreCase = true) }
+if (buildingRelease && !hasReleaseSigning) {
+    throw GradleException("A permanent release signing key is required. Configure RELEASE_STORE_FILE, RELEASE_STORE_PASSWORD, RELEASE_KEY_ALIAS, and RELEASE_KEY_PASSWORD.")
+}
 
-// Release 0.9.3 includes scheduled focus-end alerts and custom notification sound.
+// Release builds must always use the same permanent key. Debug builds retain the normal debug key.
 android {
     signingConfigs {
         create("release") {
@@ -26,17 +31,16 @@ android {
     namespace = "com.elitepath.study"
     compileSdk = 35
     defaultConfig {
-        // Keep the original application ID so this installs as an update over the existing STUDY SPACE app.
         applicationId = "com.elitepath.study"
         minSdk = 26
         targetSdk = 35
-        versionCode = 13
-        versionName = "0.9.4"
+        versionCode = 14
+        versionName = "0.9.5"
     }
     buildTypes {
         getByName("release") {
             isMinifyEnabled = false
-            signingConfig = if (hasReleaseSigning) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
         }
     }
     buildFeatures { compose = true }
@@ -60,7 +64,6 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
 }
 
-// Make the offline Arabic OCR model available in both CI and local Android Studio builds.
 val ensureArabicOcrModel by tasks.registering {
     val modelFile = layout.projectDirectory.file("src/main/assets/tessdata/ara.traineddata")
     outputs.file(modelFile)
