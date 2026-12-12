@@ -13,7 +13,8 @@ Android study companion built with Kotlin and Jetpack Compose.
 - Last selected PDF URI and study preferences are saved for reopening.
 - Persistent theme, sound-toggle, and alert-toggle preferences.
 - A local written-response area for PDF lessons; typed answers can be saved on-device.
-- Essay answer photo attachment from the Android document picker, with persisted URI and an in-app image preview. This is image intake only; it does not perform OCR or grading.
+- Essay answer photo attachment from the Android document picker, with persisted URI and an in-app preview decoded at a bounded resolution to reduce memory use. This is image intake only; it does not perform OCR or grading.
+- Focus timer state and deadline restoration are covered by pure JVM tests; essay-photo sampling limits are also covered by JVM tests.
 - Basic adaptive practice: difficulty changes the number of answer choices, and the next level adjusts based on the previous quiz score. Simple Arabic commands can change difficulty and question counts.
 - Daily focus-minute totals stored on-device.
 - JVM unit tests for paragraph splitting, practice-question invariants, and focus-clock deadline/remaining-time calculations; CI runs tests before assembling the APK.
