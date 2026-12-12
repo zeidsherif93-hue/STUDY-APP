@@ -179,7 +179,7 @@ fun SmartStudyScreen(panel:Color,fg:Color,click:()->Unit,grade:String,system:Str
                 }
             }
             if(subject.isNotBlank()) {
-                Text(subject+" • "+bank.size+" سؤال متاح حاليًا",color=Color(0xFFFFC76A),fontWeight=FontWeight.Bold)
+                Text(subject+" • "+bank.count { it.type==BankQuestionType.MCQ }+"/"+StarterQuestionBank.TARGET_MCQ+" اختيار من متعدد، "+bank.count { it.type==BankQuestionType.ESSAY }+"/"+StarterQuestionBank.TARGET_ESSAY+" مقالي",color=Color(0xFFFFC76A),fontWeight=FontWeight.Bold)
                 Row(horizontalArrangement=Arrangement.spacedBy(5.dp)) { listOf("الكل","اختيار من متعدد","مقالي").forEach { FilterChip(selected=filter==it,onClick={filter=it;active=null},label={Text(it)}) } }
                 if(active==null) {
                     if(shown.isEmpty()) Text("بنك هذه المادة قيد الإعداد والمراجعة. لن نعرض أسئلة غير موثقة أو إجابات تخمينية.",color=Color(0xFFFFC76A),fontSize=13.sp)
