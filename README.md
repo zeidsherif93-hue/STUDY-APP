@@ -13,6 +13,7 @@ Android study companion built with Kotlin and Jetpack Compose.
 - Last selected PDF URI and study preferences are saved for reopening.
 - Persistent theme, sound-toggle, and alert-toggle preferences.
 - A local written-response area for PDF lessons; typed answers can be saved on-device.
+- Essay answer photo attachment from the Android document picker, with persisted URI and an in-app image preview. This is image intake only; it does not perform OCR or grading.
 - Basic adaptive practice: difficulty changes the number of answer choices, and the next level adjusts based on the previous quiz score. Simple Arabic commands can change difficulty and question counts.
 - Daily focus-minute totals stored on-device.
 - JVM unit tests for paragraph splitting and practice-question invariants; CI runs tests before assembling the APK.
@@ -26,12 +27,12 @@ Android study companion built with Kotlin and Jetpack Compose.
 - The focus guard depends on the user explicitly enabling Android Accessibility access. It is not tamper-proof and can be disabled in system settings. The service listens for app-window changes and does not read screen contents. Some system screens and launchers remain accessible by design.
 - PDF extraction works only when the PDF contains extractable text. Scanned/image-only PDFs need OCR, which is not implemented.
 - The current question generator is a lightweight local cloze exercise generator, not an AI model. Difficulty adapts only the number of answer choices and uses the last quiz score; it is not a full adaptive tutor. It does not guarantee pedagogically valid distractors or curriculum coverage. Grade and term selectors do not validate that a selected PDF matches a curriculum.
-- Essay handwriting/photo assessment and OCR are not implemented. The written-response area only saves typed answers locally and does not grade them.
+- Essay handwriting/photo OCR and automated grading are not implemented. The app can attach and preview a photo of handwritten work, but it does not yet read or grade the handwriting.
 - There is no connected AI backend or adaptive AI tutor. Grade/term selection is organizational; the current local question generator does not understand the curriculum.
 - The onboarding guidance is brief first-entry text, not a full animated tour.
 - Multiple languages, actual audio effects, and scheduled notifications are not implemented; the sound and alert settings are preference toggles only.
-- No production signing key is stored in this repository. A final installable release requires a private signing key supplied securely by the app owner.
-- CI debug builds are development artifacts, not a final production release. No physical-device QA has been claimed.
+- No production signing key is stored in this repository. The Gradle release signing configuration and CI workflow now accept a private keystore through GitHub Actions secrets (`RELEASE_KEYSTORE_BASE64`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`). Until those secrets are configured, CI produces only a debug APK.
+- CI debug builds are development artifacts, not a final production release. A signed release artifact is produced only after the owner configures the required signing secrets. No physical-device QA has been claimed.
 
 ## Build
 Open with Android Studio or run:
