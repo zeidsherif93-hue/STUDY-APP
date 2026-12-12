@@ -102,9 +102,13 @@ private fun FocusScreen(panel: Color, fg: Color) {
                 seconds = study * 60
             } else {
                 done++
-                if (continuous || done >= rounds) {
+                if (continuous) {
                     onRest = false
                     seconds = study * 60
+                } else if (done >= rounds) {
+                    onRest = false
+                    seconds = study * 60
+                    active = false
                 } else {
                     onRest = true
                     seconds = rest * 60
