@@ -594,7 +594,7 @@ private fun PdfScreen(panel: Color, fg: Color, click: () -> Unit) {
                             modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp),
                             contentScale = ContentScale.Fit
                         )
-                        Text("تم إرفاق صورة الحل. لم يتم تصحيحها آليًا بعد.", color = Gold, fontSize = 12.sp)
+                        Text("تم إرفاق صورة الحل وحفظها على هذا الجهاز. لا يتم إرسالها إلى أي خدمة خارجية، ولا يوجد تصحيح آلي للصورة حاليًا.", color = Gold, fontSize = 12.sp)
                         TextButton(onClick = {
                             essayPhoto = null
                             essayPhotoBitmap = null
@@ -604,7 +604,7 @@ private fun PdfScreen(panel: Color, fg: Color, click: () -> Unit) {
                         Text("تعذر عرض الصورة المختارة. جرّب صورة أخرى.", color = Gold, fontSize = 12.sp)
                     }
                 }
-                Text("تنبيه: اختيار الصف والفصل ينظم إعداداتك فقط ولا يثبت مطابقة الملف للمنهج. الأسئلة محلية وليست مولدة بالذكاء الاصطناعي. يمكن إرفاق صورة الحل، لكن OCR العربي والتصحيح الآلي يحتاجان خدمة ذكاء اصطناعي موصولة ولم يُفعّلا بعد.", color = Gold, fontSize = 12.sp)
+                Text("تنبيه: اختيار الصف والفصل ينظم إعداداتك فقط ولا يثبت مطابقة الملف للمنهج. التدريب والتصحيح الموضوعي للاختيار من متعدد يعملان محليًا دون اشتراك. يمكن إرفاق صورة الحل وحفظها، لكن قراءة خط اليد من الصورة وتصحيحها تلقائيًا غير متاحين حاليًا.", color = Gold, fontSize = 12.sp)
             }
         }
     }
