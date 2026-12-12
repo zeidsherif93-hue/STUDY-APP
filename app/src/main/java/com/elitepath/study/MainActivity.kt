@@ -2,6 +2,7 @@ package com.elitepath.study
 
 import android.net.Uri
 import android.content.Intent
+import android.content.ComponentName
 import android.content.pm.PackageManager
 import android.provider.Settings
 import android.os.Bundle
@@ -117,6 +118,17 @@ private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, click: () -> U
     val prefs = remember { context.getSharedPreferences("study_focus", 0) }
     var allowedApps by remember { mutableStateOf(prefs.getStringSet("allowed_apps", emptySet())?.toSet() ?: emptySet()) }
     var showApps by remember { mutableStateOf(false) }
+    var guardEnabled by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            val enabledServices = Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
+            guardEnabled = enabledServices.split(':').any { entry ->
+                val component = ComponentName.unflattenFromString(entry)
+                component?.packageName == context.packageName && component.className == FocusGuardService::class.java.name
+            }
+            delay(1500)
+        }
+    }
     val installedApps = remember { context.packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), PackageManager.MATCH_ALL).map { it.activityInfo.packageName to it.loadLabel(context.packageManager).toString() }.filter { it.first != context.packageName }.distinctBy { it.first }.sortedBy { it.second.lowercase() } }
     var study by remember { mutableIntStateOf(prefs.getInt("study_minutes", 25)) }
     var rest by remember { mutableIntStateOf(prefs.getInt("rest_minutes", 5)) }
@@ -161,6 +173,8 @@ private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, click: () -> U
     Card(colors = CardDefaults.cardColors(containerColor = panel), shape = RoundedCornerShape(24.dp)) {
         Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text("التطبيقات المسموح بها", color = fg, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text(if (guardEnabled) "حماية التطبيقات مفعّلة" else "حماية التطبيقات غير مفعّلة — فعّل خدمة إمكانية الوصول", color = if (guardEnabled) Cyan else Gold, fontWeight = FontWeight.SemiBold)
+            OutlinedButton(onClick = { click(); context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }, modifier = Modifier.fillMaxWidth()) { Text(if (guardEnabled) "إدارة خدمة الحماية" else "تفعيل خدمة الحماية") }
             Text("اختار التطبيقات اللي تقدر تستخدمها أثناء الجلسة، مثل YouTube أو المتصفح.", color = fg)
             OutlinedButton(onClick = { click(); showApps = true }, modifier = Modifier.fillMaxWidth()) { Text("اختيار التطبيقات (" + allowedApps.size + ")") }
             if (allowedApps.isNotEmpty()) installedApps.filter { it.first in allowedApps }.forEach { app -> Text("✓ " + app.second, color = Cyan) }
