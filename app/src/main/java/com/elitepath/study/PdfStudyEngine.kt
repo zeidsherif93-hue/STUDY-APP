@@ -75,8 +75,37 @@ object PdfStudyEngine {
         return generated
     }
 
-    fun splitIntoLessons(text: String): List<String> = text
-        .split(Regex("\\n\\s*\\n+"))
-        .map { it.trim() }
-        .filter { it.length >= 80 }
+    fun splitIntoLessons(text: String): List<String> {
+        val paragraphs = text
+            .replace("\\r", "")
+            .split(Regex("\\n\\s*\\n+"))
+            .map { it.replace(Regex("\\s+"), " ").trim() }
+            .filter { it.length >= 80 }
+        if (paragraphs.size > 1) return paragraphs
+
+        // Many PDFs put every visual line on a separate line without blank paragraph breaks.
+        // Fall back to sentence groups so the whole document does not become one giant lesson.
+        val normalized = text.replace(Regex("\\s+"), " ").trim()
+        if (normalized.length < 80) return emptyList()
+        val sentences = normalized
+            .split(Regex("(?<=[.!؟])\\s+|(?<=؛)\\s+"))
+            .map { it.trim() }
+            .filter { it.length >= 25 }
+        if (sentences.size < 2) return listOf(normalized)
+
+        val groups = mutableListOf<String>()
+        val current = mutableListOf<String>()
+        var length = 0
+        sentences.forEach { sentence ->
+            current += sentence
+            length += sentence.length
+            if (length >= 650 || current.size >= 6) {
+                groups += current.joinToString(" ")
+                current.clear()
+                length = 0
+            }
+        }
+        if (current.isNotEmpty()) groups += current.joinToString(" ")
+        return groups.filter { it.length >= 80 }
+    }
 }
