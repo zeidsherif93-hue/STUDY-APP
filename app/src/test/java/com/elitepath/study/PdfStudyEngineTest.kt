@@ -45,4 +45,20 @@ class PdfStudyEngineTest {
         assertEquals(3, easy.first().options.size)
         assertEquals(5, hard.first().options.size)
     }
+
+    @Test
+    fun splitIntoLessonsFallsBackToSentenceGroupsWhenPdfHasNoBlankLines() {
+        val source = (1..14).joinToString(" ") {
+            "تشرح هذه الجملة مفهومًا دراسيًا مهمًا وتوضح علاقته ببقية عناصر الدرس رقم $it."
+        }
+        val lessons = PdfStudyEngine.splitIntoLessons(source)
+        assertTrue(lessons.size >= 2)
+        assertTrue(lessons.all { it.length >= 80 })
+        assertEquals(source.length, lessons.joinToString(" ").length)
+    }
+
+    @Test
+    fun splitIntoLessonsReturnsEmptyForVeryShortText() {
+        assertTrue(PdfStudyEngine.splitIntoLessons("نص قصير").isEmpty())
+    }
 }
