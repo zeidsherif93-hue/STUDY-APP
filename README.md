@@ -34,7 +34,7 @@ Android study companion built with Kotlin and Jetpack Compose.
 - PDF extraction works only when the PDF contains extractable text. Scanned/image-only PDFs need OCR, which is not implemented.
 - The legacy PDF question generator remains in source but is no longer the entry screen for Smart Study. The new curriculum bank is currently a foundation with a small starter sample, not a completed 100-question-per-subject library. Difficulty adapts only the number of answer choices and uses the last quiz score; it is not a full adaptive tutor. It does not guarantee pedagogically valid distractors or curriculum coverage. Grade and term selectors do not validate that a selected PDF matches a curriculum.
 - The OCR model is optimized for general Arabic text, not guaranteed handwriting recognition. It may misread handwritten answers; students must review/edit extracted text. The essay score is a keyword-coverage indicator against the student-provided model answer, not semantic understanding or an official exam mark.
-- No hosted AI service, paid API, or account activation is required. The Android app has no INTERNET permission; local OCR and the current starter-bank checks operate on-device. The curriculum catalog is an initial map and requires ongoing verification against each official annual curriculum.
+- No hosted AI service, paid API, or account activation is required. Study sessions, question-bank practice, OCR, and saved progress operate on-device. Network access is used by the optional GitHub Releases update checker; the curriculum catalog is an initial map and requires ongoing verification against each official annual curriculum.
 - A branded first-launch welcome screen and first-entry guidance for each main section are included; this is not a full animated tour.
 - Notification delivery and sound still depend on Android notification permission, notification-channel settings, device sound mode, and OEM battery policies. The alarm uses Android's idle-compatible inexact scheduling rather than privileged exact-alarm access.
 - No production signing key is stored in this repository. CI uses a private keystore only when all four GitHub Actions secrets are configured (`RELEASE_KEYSTORE_BASE64`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`); otherwise the release variant is signed with the CI debug certificate for personal testing.
@@ -47,11 +47,11 @@ Open with Android Studio or run:
 gradle assembleDebug
 ```
 
-Application version: `0.9.7` (versionCode 16)
+Application version: `0.9.11` (versionCode 20)
 Application ID: `com.elitepath.study`
 Minimum Android: API 26
 Target Android: API 35
 
 
 ### Release signing note
-The workflow always builds and verifies an installable release-variant APK. If all four `RELEASE_*` GitHub Actions secrets are configured, it uses the private release keystore; otherwise it uses the CI debug certificate for personal testing only. A debug-certificate APK is not suitable for Play Store distribution and is not a stable signing identity for future app updates.
+The workflow requires the permanent release keystore secrets for release builds and fails rather than silently signing a release with a temporary debug key. A normal push builds and uploads the APK as a workflow artifact. Publishing a GitHub Release is a separate owner-triggered `workflow_dispatch` action with `publish_release=true`; the in-app update checker reads the latest published release. The repository workflow does not currently provide an in-app owner publishing control.
