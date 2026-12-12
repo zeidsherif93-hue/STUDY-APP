@@ -8,7 +8,8 @@ Android study companion built with Kotlin and Jetpack Compose.
 - Focus configuration and selected app allowlist are saved locally. Pausing or ending a focus period turns off the active guard.
 - One-time first-entry guidance for each main section.
 - Optional click-tone feedback, with a persisted sound toggle.
-- Optional Android notifications when a focus period ends, with a runtime permission prompt on Android 13+.
+- Scheduled Android focus-end notifications using AlarmManager, so the alert can fire while the app is in the background; Android 13+ notification permission is requested explicitly.
+- User-selectable notification sound from device audio files; the selected sound is applied to a dedicated Android notification channel.
 - Live indication of whether the Accessibility focus guard is enabled.
 - Last selected PDF URI and study preferences are saved for reopening.
 - Persistent theme, sound-toggle, and alert-toggle preferences.
@@ -31,7 +32,7 @@ Android study companion built with Kotlin and Jetpack Compose.
 - The OCR model is optimized for general Arabic text, not guaranteed handwriting recognition. It may misread handwritten answers; students must review/edit extracted text. The essay score is a keyword-coverage indicator against the student-provided model answer, not semantic understanding or an official exam mark.
 - No hosted AI service, paid API, or account activation is required. The Android app has no INTERNET permission; PDF processing, MCQ checking, essay comparison, and OCR operate locally. Grade/term selection is organizational; the local question generator does not understand the curriculum.
 - A branded first-launch welcome screen and first-entry guidance for each main section are included; this is not a full animated tour.
-- Multiple languages, actual audio effects, and scheduled notifications are not implemented; the sound and alert settings are preference toggles only.
+- Notification delivery and sound still depend on Android notification permission, notification-channel settings, device sound mode, and OEM battery policies. The alarm uses Android's idle-compatible inexact scheduling rather than privileged exact-alarm access.
 - No production signing key is stored in this repository. CI uses a private keystore only when all four GitHub Actions secrets are configured (`RELEASE_KEYSTORE_BASE64`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`); otherwise the release variant is signed with the CI debug certificate for personal testing.
 - CI verifies unit tests and APK signatures. Physical-device testing on multiple Android models has not been performed.
 
@@ -42,7 +43,7 @@ Open with Android Studio or run:
 gradle assembleDebug
 ```
 
-Application version: `0.9.0` (versionCode 9)
+Application version: `0.9.3` (versionCode 12)
 Application ID: `com.elitepath.study`
 Minimum Android: API 26
 Target Android: API 35
