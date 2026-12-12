@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.ContentValues
 import android.content.ComponentName
 import android.content.pm.PackageManager
+import android.view.accessibility.AccessibilityManager
 import android.provider.Settings
 import android.provider.MediaStore
 import android.os.Bundle
@@ -153,15 +154,27 @@ private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, click: () -> U
     val prefs = remember { context.getSharedPreferences("study_focus", 0) }
     var allowedApps by remember { mutableStateOf(prefs.getStringSet("allowed_apps", emptySet())?.toSet() ?: emptySet()) }
     var showApps by remember { mutableStateOf(false) }
+    var showProtectionHelp by remember { mutableStateOf(false) }
     var guardEnabled by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            val enabledServices = Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
-            guardEnabled = enabledServices.split(':').any { entry ->
+    fun refreshProtectionState() {
+        val manager = context.getSystemService(android.content.Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
+        val managerEnabled = manager.getEnabledAccessibilityServiceList(android.accessibilityservice.AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
+            .any { info ->
+                val service = info.resolveInfo?.serviceInfo
+                service?.packageName == context.packageName && service?.name == FocusGuardService::class.java.name
+            }
+        val secureEnabled = Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
+            .split(':')
+            .any { entry ->
                 val component = ComponentName.unflattenFromString(entry)
                 component?.packageName == context.packageName && component.className == FocusGuardService::class.java.name
             }
-            delay(1500)
+        guardEnabled = managerEnabled || secureEnabled
+    }
+    LaunchedEffect(Unit) {
+        while (true) {
+            refreshProtectionState()
+            delay(1000)
         }
     }
     val installedApps = remember { context.packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), PackageManager.MATCH_ALL).map { it.activityInfo.packageName to it.loadLabel(context.packageManager).toString() }.filter { it.first != context.packageName }.distinctBy { it.first }.sortedBy { it.second.lowercase() } }
@@ -241,7 +254,7 @@ private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, click: () -> U
         Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text("التطبيقات المسموح بها", color = fg, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Text(if (guardEnabled) "حماية التطبيقات مفعّلة" else "حماية التطبيقات غير مفعّلة — فعّل خدمة إمكانية الوصول", color = if (guardEnabled) Cyan else Gold, fontWeight = FontWeight.SemiBold)
-            OutlinedButton(onClick = { click(); context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }, modifier = Modifier.fillMaxWidth()) { Text(if (guardEnabled) "إدارة خدمة الحماية" else "تفعيل خدمة الحماية") }
+            OutlinedButton(onClick = { click(); refreshProtectionState(); showProtectionHelp = true }, modifier = Modifier.fillMaxWidth()) { Text(if (guardEnabled) "إدارة خدمة الحماية" else "حل مشكلة تفعيل الحماية") }
             Text("اختار التطبيقات اللي تقدر تستخدمها أثناء الجلسة، مثل YouTube أو المتصفح.", color = fg)
             OutlinedButton(onClick = { click(); showApps = true }, modifier = Modifier.fillMaxWidth()) { Text("اختيار التطبيقات (" + allowedApps.size + ")") }
             if (allowedApps.isNotEmpty()) installedApps.filter { it.first in allowedApps }.forEach { app -> Text("✓ " + app.second, color = Cyan) }
@@ -282,6 +295,47 @@ private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, click: () -> U
             Text("الحظر يعتمد على خدمة إمكانية الوصول وقد يتوقف إذا عُطّلت من إعدادات Android.", color = Gold, fontSize = 11.sp)
         }
     }
+    if (showProtectionHelp) AlertDialog(
+        onDismissRequest = { showProtectionHelp = false },
+        containerColor = panel,
+        title = { Text(if (guardEnabled) "خدمة الحماية مفعّلة" else "تفعيل حماية التطبيقات", color = fg) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    if (guardEnabled)
+                        "النظام أكد أن خدمة STUDY SPACE مفعّلة. ارجع للتطبيق وابدأ جلسة التركيز لتطبيق قائمة السماح."
+                    else
+                        "افتح إعدادات إمكانية الوصول وفعّل خدمة STUDY SPACE ثم وافق على رسالة النظام. إذا رفض Android تفعيلها أو ظهر خيار محظور، فقد يكون ذلك بسبب حماية التطبيقات المثبتة من خارج المتجر.",
+                    color = fg
+                )
+                if (!guardEnabled) {
+                    Text(
+                        "على Android 13 أو أحدث: افتح معلومات تطبيق STUDY SPACE، واضغط القائمة ⋮ ثم السماح بالإعدادات المقيّدة (Allow restricted settings)، وبعدها ارجع وفعّل الخدمة من إمكانية الوصول.",
+                        color = Gold,
+                        fontSize = 13.sp
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = {
+                showProtectionHelp = false
+                context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            }) { Text(if (guardEnabled) "فتح إعدادات إمكانية الوصول" else "فتح إمكانية الوصول") }
+        },
+        dismissButton = {
+            if (!guardEnabled) {
+                TextButton(onClick = {
+                    showProtectionHelp = false
+                    context.startActivity(
+                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + context.packageName))
+                    )
+                }) { Text("معلومات التطبيق") }
+            } else {
+                TextButton(onClick = { showProtectionHelp = false; refreshProtectionState() }) { Text("إغلاق") }
+            }
+        }
+    )
     if (showApps) AlertDialog(
         onDismissRequest = { showApps = false },
         containerColor = panel,
