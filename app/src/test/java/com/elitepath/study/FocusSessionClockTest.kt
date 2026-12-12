@@ -11,6 +11,11 @@ class FocusSessionClockTest {
     }
 
     @Test
+    fun deadlineSaturatesInsteadOfOverflowing() {
+        assertEquals(Long.MAX_VALUE, FocusSessionClock.deadlineAfter(Long.MAX_VALUE - 500L, 1))
+    }
+
+    @Test
     fun remainingSecondsRoundsUpForPartialSecond() {
         assertEquals(10, FocusSessionClock.remainingSeconds(10_000L, 1L))
         assertEquals(2, FocusSessionClock.remainingSeconds(2_001L, 500L))
