@@ -223,9 +223,10 @@ fun SmartStudyScreen(panel:Color,fg:Color,click:()->Unit,grade:String,system:Str
                     if(q.type==BankQuestionType.MCQ) {
                         q.options.forEachIndexed { i,opt -> Row(verticalAlignment=Alignment.CenterVertically){RadioButton(selected==i,onClick={
                             if(selected!=i) {
-                                val previous = progressPrefs.getInt(progressKey + "_answer_" + q.id,-1)
-                                if(previous == -1) answeredCount += 1
-                                correctCount += (if(i==q.correctIndex) 1 else 0) - (if(previous==q.correctIndex) 1 else 0)
+                                val previous = progressPrefs.getInt(progressKey + "_answer_" + q.id,-1).takeIf { it >= 0 }
+                                val updated = McqProgressTracker.record(McqProgress(answeredCount,correctCount),previous,i,q.correctIndex)
+                                answeredCount = updated.answeredCount
+                                correctCount = updated.correctCount
                                 selected=i
                                 progressPrefs.edit()
                                     .putInt(progressKey + "_answer_" + q.id,i)
