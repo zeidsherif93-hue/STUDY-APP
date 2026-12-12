@@ -43,10 +43,7 @@ object CurriculumCatalog {
 
     fun tracks(system: String, grade: String): List<String> = when {
         system == "البكالوريا المصرية" && grade == "الثاني الثانوي" -> listOf(
-            "الطب وعلوم الحياة — رياضيات", "الطب وعلوم الحياة — فيزياء",
-            "الهندسة وعلوم الحاسب — كيمياء", "الهندسة وعلوم الحاسب — برمجة وذكاء اصطناعي",
-            "الأعمال — محاسبة", "الأعمال — إدارة أعمال",
-            "الآداب والفنون — علم نفس", "الآداب والفنون — لغة أجنبية ثانية"
+            "الطب وعلوم الحياة", "الهندسة وعلوم الحاسب", "الأعمال", "الآداب والفنون"
         )
         system == "البكالوريا المصرية" && grade == "الثالث الثانوي" -> baccalaureatePaths
         system == "التعليم الفني" && grade in secondaryGrades -> listOf("صناعي","تجاري","زراعي","فندقي","تكنولوجيا تطبيقية")
@@ -64,9 +61,17 @@ object CurriculumCatalog {
             else -> listOf("الجغرافيا المتقدم","الإحصاء","التربية الدينية","التربية الرياضية")
         }
         if (system == "البكالوريا المصرية" && grade == "الثاني الثانوي") {
-            val selectedElective = track.substringAfter("—", "").trim()
+            val pathwayElectives = when (track) {
+                "الطب وعلوم الحياة" -> listOf("الرياضيات", "الفيزياء")
+                "الهندسة وعلوم الحاسب" -> listOf("الكيمياء", "البرمجة والذكاء الاصطناعي")
+                "الأعمال" -> listOf("المحاسبة", "إدارة الأعمال")
+                "الآداب والفنون" -> listOf("علم النفس", "اللغة الأجنبية الثانية")
+                else -> emptyList()
+            }
+            // The pathway has two official elective alternatives; the student picks the one
+            // they actually study from the subject list below.
             return listOf("اللغة العربية","اللغة الأجنبية الأولى","التاريخ المصري") +
-                listOfNotNull(selectedElective.takeIf { it.isNotBlank() }) +
+                pathwayElectives +
                 listOf("الثقافة المالية (غير مضافة للمجموع)","التربية الرياضية (نشاط)")
         }
         if (system == "التعليم العام" && grade == "الثالث الثانوي") return when(track) {
