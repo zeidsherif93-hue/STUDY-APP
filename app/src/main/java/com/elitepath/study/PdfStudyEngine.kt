@@ -26,34 +26,53 @@ object PdfStudyEngine {
     }
 
     fun makePracticeQuestions(text: String, limit: Int): List<StudyQuestion> {
+        val stopWords = setOf(
+            "الذي", "التي", "الذين", "هذا", "هذه", "ذلك", "تلك", "هناك", "من", "إلى", "على", "عن",
+            "في", "أن", "إن", "كان", "كانت", "يكون", "تكون", "هو", "هي", "هم", "هن", "مع", "ما",
+            "كما", "قد", "كل", "بعد", "قبل", "بين", "عند", "حيث", "حتى", "ثم", "أو", "وهو", "وهي",
+            "the", "this", "that", "with", "from", "have", "has", "were", "was", "are", "and", "for"
+        )
         val sentences = text.replace('\n', ' ')
             .split(Regex("(?<=[.!؟])\\s+|(?<=؛)\\s+"))
             .map { it.trim() }
-            .filter { it.length in 45..260 && it.split(Regex("\\s+")).size >= 8 }
+            .filter { it.length in 45..300 && it.split(Regex("\\s+")).size >= 8 }
             .distinct()
-        val candidates = sentences.mapNotNull { sentence ->
-            val words = Regex("[\\p{L}\\p{N}]{4,}").findAll(sentence).map { it.value }.toList()
-            val answer = words.firstOrNull { it.length >= 5 } ?: return@mapNotNull null
-            val masked = sentence.replaceFirst(answer, "ــــــــــــ")
-            val distractors = sentences.asSequence()
-                .flatMap { Regex("[\\p{L}\\p{N}]{4,}").findAll(it).map { m -> m.value } }
-                .filter { it != answer && it.length >= 4 }
-                .distinct()
-                .take(30)
+        val allWords = sentences.flatMap { sentence ->
+            Regex("[\\p{L}\\p{N}]{4,}").findAll(sentence).map { it.value }.toList()
+        }.filter { it.lowercase() !in stopWords }.distinct()
+        if (sentences.isEmpty() || allWords.size < 4) return emptyList()
+
+        val generated = mutableListOf<StudyQuestion>()
+        val usedAnswers = mutableSetOf<String>()
+        sentences.shuffled().forEach { sentence ->
+            if (generated.size >= limit.coerceAtLeast(0)) return@forEach
+            val matches = Regex("[\\p{L}\\p{N}]{4,}").findAll(sentence)
+                .filter { it.value.lowercase() !in stopWords && it.value !in usedAnswers }
                 .toList()
+            val target = matches.shuffled().firstOrNull() ?: return@forEach
+            val answer = target.value
+            val distractors = allWords.asSequence()
+                .filter { it != answer && it.lowercase() != answer.lowercase() }
+                .filter { kotlin.math.abs(it.length - answer.length) <= 4 }
+                .distinct()
                 .shuffled()
                 .take(3)
-            if (distractors.size < 3) null else {
-                val choices = (distractors + answer).shuffled()
-                StudyQuestion(
-                    prompt = "اختر الكلمة التي تكمل العبارة من الكتاب:\n$masked",
-                    options = choices,
-                    correctIndex = choices.indexOf(answer),
-                    explanation = "الإجابة موجودة في النص المستخرج من الملف: $sentence"
-                )
+                .toList()
+            if (distractors.size < 3) return@forEach
+
+            val masked = sentence.replaceRange(target.range, "ــــــــــــ")
+            val choices = (distractors + answer).shuffled()
+            usedAnswers += answer
+            generated += StudyQuestion(
+                prompt = "اختر المصطلح الذي يكمل العبارة من النص:",
+                options = choices,
+                correctIndex = choices.indexOf(answer),
+                explanation = "موضع الكلمة في النص الأصلي: $sentence"
+            ).let { question ->
+                question.copy(prompt = question.prompt + "\\n" + masked)
             }
         }
-        return candidates.shuffled().take(limit.coerceAtLeast(0))
+        return generated
     }
 
     fun splitIntoLessons(text: String): List<String> = text
