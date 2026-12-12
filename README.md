@@ -12,7 +12,7 @@ Android study companion built with Kotlin and Jetpack Compose.
 - Live indication of whether the Accessibility focus guard is enabled.
 - Last selected PDF URI and study preferences are saved for reopening.
 - Persistent theme, sound-toggle, and alert-toggle preferences.
-- A local written-response area for PDF lessons; typed answers are auto-saved per PDF lesson and remain available when switching between lessons.
+- A local written-response area for PDF lessons; typed answers are auto-saved per PDF lesson and remain available when switching between lessons. A transparent local keyword-coverage check highlights reference terms that were not found in the typed answer; it is not semantic AI grading.
 - Essay answer photo capture from the camera on Android 10+ or selection from the gallery/document picker, with each image saved per PDF lesson and an in-app preview decoded at a bounded resolution to reduce memory use. This is image intake only; it does not perform OCR or grading.
 - Focus timer state and deadline restoration are covered by pure JVM tests; essay-photo sampling limits are also covered by JVM tests.
 - Basic adaptive practice: difficulty changes the number of answer choices, and the next level adjusts based on the previous quiz score. Per-PDF, per-lesson attempt counts, latest scores, and best scores are saved locally; the selected lesson is restored when reopening a PDF. Simple Arabic commands can change difficulty and question counts.
@@ -28,7 +28,7 @@ Android study companion built with Kotlin and Jetpack Compose.
 - The focus guard depends on the user explicitly enabling Android Accessibility access. It is not tamper-proof and can be disabled in system settings. The service listens for app-window changes and does not read screen contents. Some system screens and launchers remain accessible by design.
 - PDF extraction works only when the PDF contains extractable text. Scanned/image-only PDFs need OCR, which is not implemented.
 - The current question generator is a lightweight local cloze exercise generator, not an AI model. Difficulty adapts only the number of answer choices and uses the last quiz score; it is not a full adaptive tutor. It does not guarantee pedagogically valid distractors or curriculum coverage. Grade and term selectors do not validate that a selected PDF matches a curriculum.
-- Essay handwriting/photo OCR and automated grading are not implemented. The app can attach and preview a photo of handwritten work, but it does not yet read or grade the handwriting.
+- Essay handwriting/photo OCR and automated grading are not implemented. The app can capture, attach, persist, and preview a photo of handwritten work. Typed answers can receive a local keyword-coverage report only; this does not understand meaning, verify correctness, or grade handwriting.
 - There is no connected AI backend or adaptive AI tutor. Grade/term selection is organizational; the current local question generator does not understand the curriculum.
 - The onboarding guidance is brief first-entry text, not a full animated tour.
 - Multiple languages, actual audio effects, and scheduled notifications are not implemented; the sound and alert settings are preference toggles only.
