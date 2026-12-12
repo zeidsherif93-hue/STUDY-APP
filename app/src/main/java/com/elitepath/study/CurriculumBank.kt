@@ -39,6 +39,10 @@ object CurriculumCatalog {
     val systems = listOf("التعليم العام","البكالوريا المصرية","التعليم الأزهري","التعليم الفني")
 
     private val secondaryGrades = listOf("الأول الثانوي","الثاني الثانوي","الثالث الثانوي")
+    fun systemsForGrade(grade: String): List<String> =
+        if (grade in secondaryGrades) systems
+        else listOf("التعليم العام", "التعليم الأزهري")
+
     private val baccalaureatePaths = listOf("الطب وعلوم الحياة","الهندسة وعلوم الحاسب","الأعمال","الآداب والفنون")
 
     fun tracks(system: String, grade: String): List<String> = when {
@@ -282,9 +286,9 @@ fun SmartStudyScreen(panel:Color,fg:Color,click:()->Unit,grade:String,system:Str
     if(setup) AlertDialog(onDismissRequest={if(grade.isNotBlank())setup=false},containerColor=panel,title={Text("إعداد المرحلة الدراسية",color=fg)},text={
         Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
             Text("السنة الدراسية",color=fg)
-            Box { OutlinedButton(onClick={gradeMenu=true},modifier=Modifier.fillMaxWidth()){Text(grade.ifBlank{"اختر السنة"})};DropdownMenu(expanded=gradeMenu,onDismissRequest={gradeMenu=false}){CurriculumCatalog.grades.forEach{DropdownMenuItem(text={Text(it)},onClick={onAcademicChange(it,system,CurriculumCatalog.tracks(system,it).first());gradeMenu=false})}} }
+            Box { OutlinedButton(onClick={gradeMenu=true},modifier=Modifier.fillMaxWidth()){Text(grade.ifBlank{"اختر السنة"})};DropdownMenu(expanded=gradeMenu,onDismissRequest={gradeMenu=false}){CurriculumCatalog.grades.forEach{DropdownMenuItem(text={Text(it)},onClick={val available=CurriculumCatalog.systemsForGrade(it);val nextSystem=if(system in available) system else available.first();onAcademicChange(it,nextSystem,CurriculumCatalog.tracks(nextSystem,it).first());gradeMenu=false})}} }
             Text("النظام التعليمي",color=fg)
-            Box { OutlinedButton(onClick={systemMenu=true},modifier=Modifier.fillMaxWidth()){Text(system)};DropdownMenu(expanded=systemMenu,onDismissRequest={systemMenu=false}){CurriculumCatalog.systems.forEach{DropdownMenuItem(text={Text(it)},onClick={onAcademicChange(grade,it,CurriculumCatalog.tracks(it,grade).first());systemMenu=false})}} }
+            Box { OutlinedButton(onClick={systemMenu=true},modifier=Modifier.fillMaxWidth()){Text(system)};DropdownMenu(expanded=systemMenu,onDismissRequest={systemMenu=false}){CurriculumCatalog.systemsForGrade(grade).forEach{DropdownMenuItem(text={Text(it)},onClick={onAcademicChange(grade,it,CurriculumCatalog.tracks(it,grade).first());systemMenu=false})}} }
             val tracks=CurriculumCatalog.tracks(system,grade)
             if(tracks.size>1){Text("الشعبة / المسار",color=fg);Box{OutlinedButton(onClick={trackMenu=true},modifier=Modifier.fillMaxWidth()){Text(track)};DropdownMenu(expanded=trackMenu,onDismissRequest={trackMenu=false}){tracks.forEach{DropdownMenuItem(text={Text(it)},onClick={onAcademicChange(grade,system,it);trackMenu=false})}}}}
         }
@@ -303,13 +307,13 @@ fun AcademicSettingsCard(panel: Color, fg: Color, grade: String, system: String,
             Box {
                 OutlinedButton(onClick = { gradeMenu = true }, modifier = Modifier.fillMaxWidth()) { Text(grade.ifBlank { "اختيار السنة الدراسية" }) }
                 DropdownMenu(expanded = gradeMenu, onDismissRequest = { gradeMenu = false }) {
-                    CurriculumCatalog.grades.forEach { item -> DropdownMenuItem(text = { Text(item) }, onClick = { onChange(item, system, CurriculumCatalog.tracks(system, item).first()); gradeMenu = false }) }
+                    CurriculumCatalog.grades.forEach { item -> DropdownMenuItem(text = { Text(item) }, onClick = { val available = CurriculumCatalog.systemsForGrade(item); val nextSystem = if (system in available) system else available.first(); onChange(item, nextSystem, CurriculumCatalog.tracks(nextSystem, item).first()); gradeMenu = false }) }
                 }
             }
             Box {
                 OutlinedButton(onClick = { systemMenu = true }, modifier = Modifier.fillMaxWidth()) { Text(system) }
                 DropdownMenu(expanded = systemMenu, onDismissRequest = { systemMenu = false }) {
-                    CurriculumCatalog.systems.forEach { item -> DropdownMenuItem(text = { Text(item) }, onClick = { onChange(grade, item, CurriculumCatalog.tracks(item, grade).first()); systemMenu = false }) }
+                    CurriculumCatalog.systemsForGrade(grade).forEach { item -> DropdownMenuItem(text = { Text(item) }, onClick = { onChange(grade, item, CurriculumCatalog.tracks(item, grade).first()); systemMenu = false }) }
                 }
             }
             val tracks = CurriculumCatalog.tracks(system, grade)
