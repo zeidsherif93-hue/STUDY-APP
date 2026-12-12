@@ -61,4 +61,19 @@ class PdfStudyEngineTest {
     fun splitIntoLessonsReturnsEmptyForVeryShortText() {
         assertTrue(PdfStudyEngine.splitIntoLessons("نص قصير").isEmpty())
     }
+
+    @Test
+    fun normalizeExtractedTextJoinsWrappedLinesAndKeepsParagraphs() {
+        val source = "First line-\\ncontinues\\nnext paragraph\\n\\nSecond   paragraph\\r\\nend"
+        assertEquals(
+            "First linecontinues next paragraph\\n\\nSecond paragraph end",
+            PdfStudyEngine.normalizeExtractedText(source)
+        )
+    }
+
+    @Test
+    fun normalizeExtractedTextCollapsesExcessBlankLines() {
+        val source = "Alpha\\n\\n\\n\\nBeta"
+        assertEquals("Alpha\\n\\nBeta", PdfStudyEngine.normalizeExtractedText(source))
+    }
 }
