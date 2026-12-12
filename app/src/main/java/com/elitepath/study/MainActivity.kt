@@ -64,7 +64,7 @@ private fun StudyApp() {
     var alerts by remember { mutableStateOf(prefs.getBoolean("alerts_enabled", true)) }
     val clickTone = remember { ToneGenerator(AudioManager.STREAM_SYSTEM, 28) }
     DisposableEffect(Unit) { onDispose { clickTone.release() } }
-    fun playClick() { if (sound) clickTone.startTone(ToneGenerator.TONE_PROP_CLICK, 45) }
+    fun playClick() { if (sound) clickTone.startTone(ToneGenerator.TONE_PROP_BEEP, 45) }
     var showSectionIntro by remember { mutableStateOf(false) }
     LaunchedEffect(page) {
         if (!prefs.getBoolean("section_seen_" + page, false)) showSectionIntro = true
