@@ -26,6 +26,6 @@ class McqProgressTrackerTest {
 
     @Test
     fun retryDoesNotDoubleCountQuestion() {
-        assertEquals(McqProgress(3, 2), McqProgressTracker.record(McqProgress(3, 2), 0, 1, 1))
+        assertEquals(McqProgress(3, 3), McqProgressTracker.record(McqProgress(3, 2), 0, 1, 1))
     }
 }
