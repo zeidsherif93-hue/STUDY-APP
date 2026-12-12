@@ -103,6 +103,13 @@ private fun StudyApp() {
             } else if (result.versionCode > BuildConfig.VERSION_CODE) {
                 updateStatus = "يتوفر تحديث ${result.versionName}"
                 updateUrl = result.apkUrl
+                val lastNotified = prefs.getInt("last_update_notified_version", 0)
+                val notificationsAllowed = Build.VERSION.SDK_INT < 33 ||
+                    context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+                if (notificationsAllowed && result.versionCode > lastNotified) {
+                    postStudyUpdateNotification(context, result.versionName, result.apkUrl)
+                    prefs.edit().putInt("last_update_notified_version", result.versionCode).apply()
+                }
             } else {
                 updateStatus = "أنت تستخدم أحدث إصدار متاح."
                 updateUrl = null
@@ -955,3 +962,33 @@ private suspend fun fetchLatestStudyUpdate(): StudyUpdate? = runCatching {
         connection.disconnect()
     }
 }.getOrNull()
+
+
+private fun postStudyUpdateNotification(context: Context, versionName: String, apkUrl: String) {
+    val channelId = "study_space_updates"
+    val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    if (Build.VERSION.SDK_INT >= 26) {
+        val channel = NotificationChannel(
+            channelId,
+            "تحديثات STUDY SPACE",
+            NotificationManager.IMPORTANCE_DEFAULT
+        ).apply { description = "تنبيه عند توفر إصدار جديد من التطبيق" }
+        manager.createNotificationChannel(channel)
+    }
+    val openDownload = Intent(Intent.ACTION_VIEW, Uri.parse(apkUrl))
+    val pending = PendingIntent.getActivity(
+        context,
+        7301,
+        openDownload,
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+    val notification = Notification.Builder(context, channelId)
+        .setSmallIcon(context.applicationInfo.icon)
+        .setContentTitle("تحديث جديد متاح")
+        .setContentText("يتوفر إصدار STUDY SPACE $versionName. اضغط لفتح صفحة التنزيل.")
+        .setStyle(Notification.BigTextStyle().bigText("يتوفر إصدار STUDY SPACE $versionName. بياناتك المحلية تظل على جهازك عند تثبيت التحديث فوق النسخة الحالية."))
+        .setContentIntent(pending)
+        .setAutoCancel(true)
+        .build()
+    manager.notify(7301, notification)
+}
