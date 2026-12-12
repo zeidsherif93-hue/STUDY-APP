@@ -348,7 +348,7 @@ private fun PdfScreen(panel: Color, fg: Color, click: () -> Unit) {
         val uri = essayPhoto ?: run { essayPhotoBitmap = null; return@LaunchedEffect }
         photoLoading = true
         essayPhotoBitmap = withContext(Dispatchers.IO) {
-            runCatching { context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) } }.getOrNull()
+            runCatching { EssayPhotoLoader.decode(context, uri) }.getOrNull()
         }
         photoLoading = false
     }
