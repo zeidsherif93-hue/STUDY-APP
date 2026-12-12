@@ -5,8 +5,14 @@ on:
   pull_request:
     branches: [ "main" ]
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: "Publish this verified APK as the latest student update"
+        required: true
+        type: boolean
+        default: false
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: study-space-android-${{ github.ref }}
   cancel-in-progress: true
@@ -59,3 +65,21 @@ jobs:
         with:
           name: study-app-debug
           path: app/build/outputs/apk/debug/app-debug.apk
+      - name: Publish verified APK as GitHub Release
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          VERSION_CODE=$(sed -n 's/^[[:space:]]*versionCode = \\([0-9][0-9]*\\).*/\\1/p' app/build.gradle.kts | head -n 1)
+          VERSION_NAME=$(sed -n 's/^[[:space:]]*versionName = "\\([^"]*\\)".*/\\1/p' app/build.gradle.kts | head -n 1)
+          test -n "$VERSION_CODE"
+          test -n "$VERSION_NAME"
+          TAG="v$VERSION_CODE"
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; increment versionCode before publishing a new update."
+            exit 1
+          fi
+          gh release create "$TAG" "$APK" --title "STUDY SPACE $VERSION_NAME" --notes "Verified STUDY SPACE Android update. Install over the existing app to keep local data." --latest
