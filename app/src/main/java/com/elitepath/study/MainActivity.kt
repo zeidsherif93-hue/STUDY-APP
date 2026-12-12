@@ -92,11 +92,24 @@ private fun FocusScreen(panel: Color, fg: Color) {
     var config by remember { mutableStateOf(false) }
     LaunchedEffect(active) { prefs.edit().putBoolean("focus_active", active).apply() }
     LaunchedEffect(active, seconds) {
-        if (active && seconds > 0) { delay(1000); seconds-- }
-        else if (active && seconds == 0) {
+        if (active && seconds > 0) {
+            delay(1000)
+            seconds = (seconds - 1).coerceAtLeast(0)
+        } else if (active && seconds == 0) {
             active = false
-            if (!onRest && !continuous) { onRest = true; seconds = rest * 60 }
-            else { if (!onRest) done++; onRest = false; seconds = study * 60 }
+            if (onRest) {
+                onRest = false
+                seconds = study * 60
+            } else {
+                done++
+                if (continuous || done >= rounds) {
+                    onRest = false
+                    seconds = study * 60
+                } else {
+                    onRest = true
+                    seconds = rest * 60
+                }
+            }
         }
     }
     Card(colors = CardDefaults.cardColors(containerColor = panel), shape = RoundedCornerShape(24.dp)) {
