@@ -55,3 +55,20 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
 }
+
+
+// Make the offline Arabic OCR model available in both CI and local Android Studio builds.
+val ensureArabicOcrModel by tasks.registering {
+    val modelFile = layout.projectDirectory.file("src/main/assets/tessdata/ara.traineddata")
+    outputs.file(modelFile)
+    doLast {
+        val output = modelFile.asFile
+        if (!output.exists() || output.length() < 1_200_000L) {
+            output.parentFile.mkdirs()
+            java.net.URL("https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/main/ara.traineddata").openStream().use { input ->
+                output.outputStream().use { target -> input.copyTo(target) }
+            }
+        }
+    }
+}
+tasks.named("preBuild").configure { dependsOn(ensureArabicOcrModel) }
