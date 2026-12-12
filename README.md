@@ -4,7 +4,7 @@ Android study companion built with Kotlin and Jetpack Compose.
 
 ## Implemented in the current source
 - Arabic home navigation for Focus, Smart Study, and Settings.
-- Focus countdown with configurable study/rest duration, continuous mode, round count, explicit choices after each period, and automatic session completion.
+- Focus countdown with configurable study/rest duration, continuous mode, round count, explicit choices after each period, and automatic session completion. The timer uses an absolute deadline and restores the remaining time and current phase after the app process is recreated.
 - Focus configuration and selected app allowlist are saved locally. Pausing or ending a focus period turns off the active guard.
 - One-time first-entry guidance for each main section.
 - Optional click-tone feedback, with a persisted sound toggle.
@@ -16,10 +16,10 @@ Android study companion built with Kotlin and Jetpack Compose.
 - Essay answer photo attachment from the Android document picker, with persisted URI and an in-app image preview. This is image intake only; it does not perform OCR or grading.
 - Basic adaptive practice: difficulty changes the number of answer choices, and the next level adjusts based on the previous quiz score. Simple Arabic commands can change difficulty and question counts.
 - Daily focus-minute totals stored on-device.
-- JVM unit tests for paragraph splitting and practice-question invariants; CI runs tests before assembling the APK.
+- JVM unit tests for paragraph splitting, practice-question invariants, and focus-clock deadline/remaining-time calculations; CI runs tests before assembling the APK.
 - User-selected allowed apps, persisted locally, with an AccessibilityService-based interruption screen for apps outside the allowlist.
 - Local PDF text extraction using PDFBox-Android.
-- Basic text segmentation and simple cloze-style multiple-choice practice generated from extracted PDF text.
+- Text segmentation preserves paragraph-based lessons and falls back to bounded sentence groups when PDFs provide no blank paragraph breaks; simple cloze-style multiple-choice practice is generated from extracted PDF text.
 - Answer feedback and a source-text explanation after each practice question.
 - Grade selector covering primary, preparatory, and secondary levels.
 
