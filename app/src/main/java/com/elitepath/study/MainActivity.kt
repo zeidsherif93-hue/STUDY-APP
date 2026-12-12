@@ -1,6 +1,9 @@
 package com.elitepath.study
 
 import android.net.Uri
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.provider.Settings
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -15,6 +18,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CenterFocusStrong
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -70,6 +76,11 @@ private fun StudyApp() {
 
 @Composable
 private fun FocusScreen(panel: Color, fg: Color) {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("study_focus", 0) }
+    var allowedApps by remember { mutableStateOf(prefs.getStringSet("allowed_apps", emptySet())?.toSet() ?: emptySet()) }
+    var showApps by remember { mutableStateOf(false) }
+    val installedApps = remember { context.packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), PackageManager.MATCH_ALL).map { it.activityInfo.packageName to it.loadLabel(context.packageManager).toString() }.filter { it.first != context.packageName }.distinctBy { it.first }.sortedBy { it.second.lowercase() } }
     var study by remember { mutableIntStateOf(25) }
     var rest by remember { mutableIntStateOf(5) }
     var rounds by remember { mutableIntStateOf(4) }
@@ -79,6 +90,7 @@ private fun FocusScreen(panel: Color, fg: Color) {
     var onRest by remember { mutableStateOf(false) }
     var done by remember { mutableIntStateOf(0) }
     var config by remember { mutableStateOf(false) }
+    LaunchedEffect(active) { prefs.edit().putBoolean("focus_active", active).apply() }
     LaunchedEffect(active, seconds) {
         if (active && seconds > 0) { delay(1000); seconds-- }
         else if (active && seconds == 0) {
@@ -89,6 +101,10 @@ private fun FocusScreen(panel: Color, fg: Color) {
     }
     Card(colors = CardDefaults.cardColors(containerColor = panel), shape = RoundedCornerShape(24.dp)) {
         Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Text("التطبيقات المسموح بها", color = fg, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text("اختار التطبيقات اللي تقدر تستخدمها أثناء الجلسة، مثل YouTube أو المتصفح.", color = fg)
+            OutlinedButton(onClick = { showApps = true }, modifier = Modifier.fillMaxWidth()) { Text("اختيار التطبيقات (" + allowedApps.size + ")") }
+            if (allowedApps.isNotEmpty()) installedApps.filter { it.first in allowedApps }.forEach { app -> Text("✓ " + app.second, color = Cyan) }
             Text(if (onRest) "وقت الراحة" else "جلسة التركيز", color = fg, fontSize = 21.sp, fontWeight = FontWeight.Bold)
             Text("%02d:%02d".format(seconds / 60, seconds % 60), color = Gold, fontSize = 48.sp, fontWeight = FontWeight.Bold)
             Text("الفترات المكتملة: " + done, color = fg)
@@ -99,6 +115,26 @@ private fun FocusScreen(panel: Color, fg: Color) {
             OutlinedButton(onClick = { config = true }, modifier = Modifier.fillMaxWidth()) { Text("إعداد الجلسة") }
         }
     }
+    if (showApps) AlertDialog(
+        onDismissRequest = { showApps = false },
+        containerColor = panel,
+        title = { Text("اختار التطبيقات المسموح بها", color = fg) },
+        text = {
+            LazyColumn(Modifier.heightIn(max = 380.dp)) {
+                items(installedApps) { app ->
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(app.second, color = fg, modifier = Modifier.weight(1f))
+                        Checkbox(checked = app.first in allowedApps, onCheckedChange = { checked ->
+                            allowedApps = if (checked) allowedApps + app.first else allowedApps - app.first
+                            prefs.edit().putStringSet("allowed_apps", allowedApps.toSet()).apply()
+                        })
+                    }
+                }
+            }
+        },
+        confirmButton = { Button(onClick = { showApps = false }) { Text("تم") } },
+        dismissButton = { TextButton(onClick = { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }) { Text("تفعيل قفل التركيز") } }
+    )
     if (config) AlertDialog(
         onDismissRequest = { config = false }, containerColor = panel,
         title = { Text("إعداد الجلسة", color = fg) },
