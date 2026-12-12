@@ -7,6 +7,10 @@ Android study companion built with Kotlin and Jetpack Compose.
 - Focus countdown with configurable study/rest duration, continuous mode, round count, explicit choices after each period, and automatic session completion.
 - Focus configuration and selected app allowlist are saved locally. Pausing or ending a focus period turns off the active guard.
 - One-time first-entry guidance for each main section.
+- Optional click-tone feedback, with a persisted sound toggle.
+- Optional Android notifications when a focus period ends, with a runtime permission prompt on Android 13+.
+- Live indication of whether the Accessibility focus guard is enabled.
+- Last selected PDF URI and study preferences are saved for reopening.
 - Persistent theme, sound-toggle, and alert-toggle preferences.
 - A local written-response area for PDF lessons; typed answers can be saved on-device.
 - User-selected allowed apps, persisted locally, with an AccessibilityService-based interruption screen for apps outside the allowlist.
@@ -16,9 +20,9 @@ Android study companion built with Kotlin and Jetpack Compose.
 - Grade selector covering primary, preparatory, and secondary levels.
 
 ## Important limitations
-- The focus guard depends on the user explicitly enabling Android Accessibility access. It is not tamper-proof and can be disabled in system settings. The service listens for app-window changes and does not read screen contents.
+- The focus guard depends on the user explicitly enabling Android Accessibility access. It is not tamper-proof and can be disabled in system settings. The service listens for app-window changes and does not read screen contents. Some system screens and launchers remain accessible by design.
 - PDF extraction works only when the PDF contains extractable text. Scanned/image-only PDFs need OCR, which is not implemented.
-- The current question generator is a lightweight local cloze exercise generator, not an AI model. It does not guarantee pedagogically valid distractors or curriculum coverage.
+- The current question generator is a lightweight local cloze exercise generator, not an AI model. It does not guarantee pedagogically valid distractors or curriculum coverage. Grade and term selectors do not validate that a selected PDF matches a curriculum.
 - Essay handwriting/photo assessment and OCR are not implemented. The written-response area only saves typed answers locally and does not grade them.
 - There is no connected AI backend or adaptive AI tutor. Grade/term selection is organizational; the current local question generator does not understand the curriculum.
 - The onboarding guidance is brief first-entry text, not a full animated tour.
