@@ -216,24 +216,23 @@ fun SmartStudyScreen(panel:Color,fg:Color,click:()->Unit,grade:String,system:Str
                 Row(horizontalArrangement=Arrangement.spacedBy(5.dp)) { listOf("الكل","اختيار من متعدد","مقالي").forEach { FilterChip(selected=filter==it,onClick={filter=it;active=null},label={Text(it)}) } }
                 if(active==null) {
                     if(shown.isEmpty()) Text("بنك هذه المادة قيد الإعداد والمراجعة. لن نعرض أسئلة غير موثقة أو إجابات تخمينية.",color=Color(0xFFFFC76A),fontSize=13.sp)
-                    shown.forEach { q -> OutlinedButton(onClick={click();active=q;selected=-1;answer=progressPrefs.getString(progressKey + "_essay_" + q.id, "") ?: "";answerPhoto=null;photoMessage=null},modifier=Modifier.fillMaxWidth()) { Column(Modifier.fillMaxWidth(),horizontalAlignment=Alignment.Start) { Text(if(q.type==BankQuestionType.MCQ)"اختيار من متعدد" else "سؤال مقالي",fontWeight=FontWeight.Bold);Text(q.prompt,maxLines=2) } } }
+                    shown.forEach { q -> OutlinedButton(onClick={click();active=q;selected=progressPrefs.getInt(progressKey + "_answer_" + q.id,-1);answer=progressPrefs.getString(progressKey + "_essay_" + q.id, "") ?: "";answerPhoto=null;photoMessage=null},modifier=Modifier.fillMaxWidth()) { Column(Modifier.fillMaxWidth(),horizontalAlignment=Alignment.Start) { Text(if(q.type==BankQuestionType.MCQ)"اختيار من متعدد" else "سؤال مقالي",fontWeight=FontWeight.Bold);Text(q.prompt,maxLines=2) } } }
                 } else {
                     val q=active!!
                     Text(q.prompt,color=fg,fontSize=17.sp,fontWeight=FontWeight.SemiBold)
                     if(q.type==BankQuestionType.MCQ) {
                         q.options.forEachIndexed { i,opt -> Row(verticalAlignment=Alignment.CenterVertically){RadioButton(selected==i,onClick={
-                            if(selected==-1) {
+                            if(selected!=i) {
+                                val previous = progressPrefs.getInt(progressKey + "_answer_" + q.id,-1)
+                                if(previous == -1) answeredCount += 1
+                                correctCount += (if(i==q.correctIndex) 1 else 0) - (if(previous==q.correctIndex) 1 else 0)
                                 selected=i
-                                val answeredKey = progressKey + "_q_" + q.id
-                                if(!progressPrefs.getBoolean(answeredKey,false)) {
-                                    answeredCount += 1
-                                    if(i==q.correctIndex) correctCount += 1
-                                    progressPrefs.edit().putBoolean(answeredKey,true)
-                                        .putInt(progressKey+"_answered",answeredCount)
-                                        .putInt(progressKey+"_correct",correctCount).apply()
-                                }
+                                progressPrefs.edit()
+                                    .putInt(progressKey + "_answer_" + q.id,i)
+                                    .putInt(progressKey+"_answered",answeredCount)
+                                    .putInt(progressKey+"_correct",correctCount).apply()
                             }
-                        },enabled=selected==-1);Text(opt,color=fg)} }
+                        });Text(opt,color=fg)} }
                         if(selected>=0){Text(if(selected==q.correctIndex)"إجابة صحيحة" else "الإجابة الصحيحة: "+q.options[q.correctIndex],color=if(selected==q.correctIndex)Color(0xFF55D6C2) else Color(0xFFFFC76A),fontWeight=FontWeight.Bold);Text(q.explanation,color=fg,fontSize=13.sp)}
                     } else {
                         OutlinedTextField(value=answer,onValueChange={answer=it;progressPrefs.edit().putString(progressKey + "_essay_" + q.id,it).apply()},modifier=Modifier.fillMaxWidth().heightIn(min=120.dp),label={Text("اكتب إجابتك")})
