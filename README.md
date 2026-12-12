@@ -47,3 +47,7 @@ Application version: `0.8.0` (versionCode 8)
 Application ID: `com.elitepath.study`
 Minimum Android: API 26
 Target Android: API 35
+
+
+### Release signing note
+The workflow always builds and verifies an installable release-variant APK. If all four `RELEASE_*` GitHub Actions secrets are configured, it uses the private release keystore; otherwise it uses the CI debug certificate for personal testing only. A debug-certificate APK is not suitable for Play Store distribution and is not a stable signing identity for future app updates.
