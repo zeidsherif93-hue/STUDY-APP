@@ -47,6 +47,19 @@ class PdfStudyEngineTest {
     }
 
     @Test
+    fun questionGeneratorHonorsTwoOptionMinimumAndZeroLimit() {
+        val source = listOf(
+            "الخلية وحدة البناء والوظيفة في الكائنات الحية وتقوم بالعمليات الحيوية المختلفة داخل الجسم.",
+            "تنتقل الطاقة في النظام البيئي بين الكائنات الحية عبر السلاسل الغذائية المعروفة.",
+            "تساعد أجهزة الجسم المختلفة على تنظيم الوظائف الحيوية والمحافظة على الاتزان الداخلي."
+        ).joinToString(" ")
+        val twoOptions = PdfStudyEngine.makePracticeQuestions(source, 10, 2)
+        assertTrue(twoOptions.isNotEmpty())
+        assertEquals(2, twoOptions.first().options.size)
+        assertTrue(PdfStudyEngine.makePracticeQuestions(source, 0, 4).isEmpty())
+    }
+
+    @Test
     fun splitIntoLessonsFallsBackToSentenceGroupsWhenPdfHasNoBlankLines() {
         val source = (1..14).joinToString(" ") {
             "تشرح هذه الجملة مفهومًا دراسيًا مهمًا وتوضح علاقته ببقية عناصر الدرس رقم $it."
