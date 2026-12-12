@@ -1,8 +1,14 @@
 package com.elitepath.study
 
 object FocusSessionClock {
-    fun deadlineAfter(nowMillis: Long, remainingSeconds: Int): Long =
-        nowMillis + remainingSeconds.coerceAtLeast(0) * 1_000L
+    fun deadlineAfter(nowMillis: Long, remainingSeconds: Int): Long {
+        val durationMillis = remainingSeconds.coerceAtLeast(0).toLong() * 1_000L
+        return if (nowMillis > Long.MAX_VALUE - durationMillis) {
+            Long.MAX_VALUE
+        } else {
+            nowMillis + durationMillis
+        }
+    }
 
     fun remainingSeconds(deadlineMillis: Long, nowMillis: Long): Int {
         if (deadlineMillis <= nowMillis) return 0
