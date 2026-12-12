@@ -378,6 +378,9 @@ private fun PdfScreen(panel: Color, fg: Color, click: () -> Unit) {
         cameraOutputUri = null
     }
     val essayPrefs = remember { context.getSharedPreferences("study_essays", 0) }
+    val essayStorageKey = remember(pdf?.toString(), lessonIndex) {
+        (pdf?.toString() ?: "none") + "_" + lessonIndex
+    }
     LaunchedEffect(essayPhoto?.toString()) {
         val uri = essayPhoto ?: run { essayPhotoBitmap = null; return@LaunchedEffect }
         photoLoading = true
@@ -387,8 +390,7 @@ private fun PdfScreen(panel: Color, fg: Color, click: () -> Unit) {
         photoLoading = false
     }
     LaunchedEffect(pdf?.toString(), lessonIndex) {
-        val key = (pdf?.toString() ?: "none") + "_" + lessonIndex
-        essayDraft = essayPrefs.getString(key, "") ?: ""
+        essayDraft = essayPrefs.getString(essayStorageKey, "") ?: ""
         savedEssay = essayDraft
         pdf?.let { uri ->
             documentPrefs.edit().putInt("last_lesson_index_" + uri.toString().hashCode(), lessonIndex).apply()
@@ -520,10 +522,12 @@ private fun PdfScreen(panel: Color, fg: Color, click: () -> Unit) {
                         Text("موضوع " + (index + 1) + ": اشرح الفكرة الأساسية واذكر أهم التفاصيل الواردة في الفقرة التالية:", color = Cyan, fontWeight = FontWeight.SemiBold)
                         Text(paragraph.take(260), color = fg, fontSize = 13.sp)
                     }
-                    OutlinedTextField(value = essayDraft, onValueChange = { essayDraft = it }, modifier = Modifier.fillMaxWidth().heightIn(min = 130.dp), label = { Text("اكتب إجابتك هنا") }, placeholder = { Text("اكتب شرحك وأفكارك...") })
+                    OutlinedTextField(value = essayDraft, onValueChange = { value ->
+                        essayDraft = value
+                        essayPrefs.edit().putString(essayStorageKey, value).apply()
+                    }, modifier = Modifier.fillMaxWidth().heightIn(min = 130.dp), label = { Text("اكتب إجابتك هنا") }, placeholder = { Text("اكتب شرحك وأفكارك...") })
                     Button(onClick = {
-                        val key = (pdf?.toString() ?: "none") + "_" + lessonIndex
-                        essayPrefs.edit().putString(key, essayDraft).apply()
+                        essayPrefs.edit().putString(essayStorageKey, essayDraft).apply()
                         savedEssay = essayDraft
                     }, modifier = Modifier.fillMaxWidth(), enabled = essayDraft.isNotBlank()) { Text("حفظ الإجابة") }
                     if (savedEssay.isNotBlank()) Text("تم حفظ إجابتك على هذا الجهاز.", color = Cyan, fontSize = 12.sp)
