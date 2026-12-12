@@ -212,6 +212,14 @@ private fun PdfScreen(panel: Color, fg: Color) {
     var selectedAnswer by remember { mutableIntStateOf(-1) }
     var correctCount by remember { mutableIntStateOf(0) }
     var quizStarted by remember { mutableStateOf(false) }
+    var essayDraft by remember { mutableStateOf("") }
+    var savedEssay by remember { mutableStateOf("") }
+    val essayPrefs = remember { context.getSharedPreferences("study_essays", 0) }
+    LaunchedEffect(pdf?.toString(), lessonIndex) {
+        val key = (pdf?.toString() ?: "none") + "_" + lessonIndex
+        essayDraft = essayPrefs.getString(key, "") ?: ""
+        savedEssay = essayDraft
+    }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             pdf = uri
@@ -289,7 +297,24 @@ private fun PdfScreen(panel: Color, fg: Color) {
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) { Text("إنشاء تدريب من نص الملف") }
-                Text("تنبيه: الأسئلة الحالية تدريب إكمال عبارة مستخرج من نص الكتاب محليًا، وليست أسئلة مولدة بالذكاء الاصطناعي أو ضمانًا لتغطية المنهج. إعداد المقال محفوظ، لكن التقييم الآلي للمقال وOCR يحتاجان تطويرًا منفصلًا.", color = Gold, fontSize = 12.sp)
+                if (essay > 0) {
+                    HorizontalDivider()
+                    Text("مساحة الإجابة المقالية", color = fg, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text("تدريب كتابي من محتوى الوحدة — " + essay.coerceAtMost(lessons.size.coerceAtLeast(1)) + " موضوعات مقترحة. اكتب إجابتك واحفظها للرجوع إليها.", color = fg, fontSize = 13.sp)
+                    val prompts = lessons.getOrNull(lessonIndex)?.split(Regex("(?<=[.!؟])\\s+|\\n+"))?.map { it.trim() }?.filter { it.length >= 60 }.orEmpty()
+                    prompts.take(essay).forEachIndexed { index, paragraph ->
+                        Text("موضوع " + (index + 1) + ": اشرح الفكرة الأساسية واذكر أهم التفاصيل الواردة في الفقرة التالية:", color = Cyan, fontWeight = FontWeight.SemiBold)
+                        Text(paragraph.take(260), color = fg, fontSize = 13.sp)
+                    }
+                    OutlinedTextField(value = essayDraft, onValueChange = { essayDraft = it }, modifier = Modifier.fillMaxWidth().heightIn(min = 130.dp), label = { Text("اكتب إجابتك هنا") }, placeholder = { Text("اكتب شرحك وأفكارك...") })
+                    Button(onClick = {
+                        val key = (pdf?.toString() ?: "none") + "_" + lessonIndex
+                        essayPrefs.edit().putString(key, essayDraft).apply()
+                        savedEssay = essayDraft
+                    }, modifier = Modifier.fillMaxWidth(), enabled = essayDraft.isNotBlank()) { Text("حفظ الإجابة") }
+                    if (savedEssay.isNotBlank()) Text("تم حفظ إجابتك على هذا الجهاز.", color = Cyan, fontSize = 12.sp)
+                }
+                Text("تنبيه: الأسئلة الحالية تدريب إكمال عبارة مستخرج من نص الكتاب محليًا، وليست أسئلة مولدة بالذكاء الاصطناعي أو ضمانًا لتغطية المنهج. مساحة المقال تحفظ كتابتك فقط؛ لا يوجد حتى الآن تصحيح آلي أو OCR للصور.", color = Gold, fontSize = 12.sp)
             }
         }
     }
