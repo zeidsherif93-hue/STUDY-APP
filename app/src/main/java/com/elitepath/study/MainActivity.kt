@@ -5,6 +5,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.provider.Settings
 import android.os.Bundle
+import android.media.AudioManager
+import android.media.ToneGenerator
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -53,6 +55,9 @@ private fun StudyApp() {
     var dark by remember { mutableStateOf(prefs.getBoolean("dark_mode", true)) }
     var sound by remember { mutableStateOf(prefs.getBoolean("sound_enabled", true)) }
     var alerts by remember { mutableStateOf(prefs.getBoolean("alerts_enabled", true)) }
+    val clickTone = remember { ToneGenerator(AudioManager.STREAM_SYSTEM, 28) }
+    DisposableEffect(Unit) { onDispose { clickTone.release() } }
+    fun playClick() { if (sound) clickTone.startTone(ToneGenerator.TONE_PROP_CLICK, 45) }
     var showSectionIntro by remember { mutableStateOf(false) }
     LaunchedEffect(page) {
         if (!prefs.getBoolean("section_seen_" + page, false)) showSectionIntro = true
@@ -66,18 +71,18 @@ private fun StudyApp() {
     MaterialTheme(colorScheme = if (dark) darkColorScheme(primary = Cyan, secondary = Gold, background = bg, surface = panel) else lightColorScheme(primary = Color(0xFF087F78), background = bg, surface = panel)) {
         Scaffold(containerColor = bg, bottomBar = {
             NavigationBar(containerColor = panel) {
-                NavigationBarItem(page == 0, { page = 0 }, icon = { Icon(Icons.Default.CenterFocusStrong, null) }, label = { Text("التركيز") })
-                NavigationBarItem(page == 1, { page = 1 }, icon = { Icon(Icons.Default.AutoAwesome, null) }, label = { Text("المذاكرة الذكية") })
-                NavigationBarItem(page == 2, { page = 2 }, icon = { Icon(Icons.Default.Settings, null) }, label = { Text("الإعدادات") })
+                NavigationBarItem(page == 0, { playClick(); page = 0 }, icon = { Icon(Icons.Default.CenterFocusStrong, null) }, label = { Text("التركيز") })
+                NavigationBarItem(page == 1, { playClick(); page = 1 }, icon = { Icon(Icons.Default.AutoAwesome, null) }, label = { Text("المذاكرة الذكية") })
+                NavigationBarItem(page == 2, { playClick(); page = 2 }, icon = { Icon(Icons.Default.Settings, null) }, label = { Text("الإعدادات") })
             }
         }) { padding ->
             Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(bg, if (dark) Color(0xFF172B3B) else Color(0xFFE6F0F4)))).padding(padding).verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                 Text("STUDY SPACE", color = Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
                 Text(listOf("التركيز", "المذاكرة الذكية", "الإعدادات")[page], color = fg, fontSize = 30.sp, fontWeight = FontWeight.Bold)
                 when (page) {
-                    0 -> FocusScreen(panel, fg)
-                    1 -> PdfScreen(panel, fg)
-                    else -> SettingsScreen(panel, fg, dark, { dark = it }, sound, { sound = it }, alerts, { alerts = it })
+                    0 -> FocusScreen(panel, fg, ::playClick)
+                    1 -> PdfScreen(panel, fg, ::playClick)
+                    else -> SettingsScreen(panel, fg, dark, { playClick(); dark = it }, sound, { sound = it }, alerts, { playClick(); alerts = it })
                 }
                 if (showSectionIntro) {
                     val introTitle = listOf("ابدأ جلسة تركيز", "ذاكر من ملفاتك", "خصص التطبيق")[page]
@@ -101,7 +106,7 @@ private fun StudyApp() {
 }
 
 @Composable
-private fun FocusScreen(panel: Color, fg: Color) {
+private fun FocusScreen(panel: Color, fg: Color, click: () -> Unit) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("study_focus", 0) }
     var allowedApps by remember { mutableStateOf(prefs.getStringSet("allowed_apps", emptySet())?.toSet() ?: emptySet()) }
@@ -136,17 +141,17 @@ private fun FocusScreen(panel: Color, fg: Color) {
         Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text("التطبيقات المسموح بها", color = fg, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Text("اختار التطبيقات اللي تقدر تستخدمها أثناء الجلسة، مثل YouTube أو المتصفح.", color = fg)
-            OutlinedButton(onClick = { showApps = true }, modifier = Modifier.fillMaxWidth()) { Text("اختيار التطبيقات (" + allowedApps.size + ")") }
+            OutlinedButton(onClick = { click(); showApps = true }, modifier = Modifier.fillMaxWidth()) { Text("اختيار التطبيقات (" + allowedApps.size + ")") }
             if (allowedApps.isNotEmpty()) installedApps.filter { it.first in allowedApps }.forEach { app -> Text("✓ " + app.second, color = Cyan) }
             Text(if (onRest) "وقت الراحة" else "جلسة التركيز", color = fg, fontSize = 21.sp, fontWeight = FontWeight.Bold)
             Text("%02d:%02d".format(seconds / 60, seconds % 60), color = Gold, fontSize = 48.sp, fontWeight = FontWeight.Bold)
             Text("الفترات المكتملة: " + done, color = fg)
             if (periodFinished) Text("انتهت الفترة. اختر الخطوة التالية.", color = Gold, fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(onClick = { active = !active }, modifier = Modifier.weight(1f)) { Text(if (active) "إيقاف مؤقت" else "ابدأ") }
-                OutlinedButton(onClick = { active = false; onRest = false; seconds = study * 60; done = 0 }, modifier = Modifier.weight(1f)) { Text("إعادة") }
+                Button(onClick = { click(); active = !active }, modifier = Modifier.weight(1f)) { Text(if (active) "إيقاف مؤقت" else "ابدأ") }
+                OutlinedButton(onClick = { click(); active = false; onRest = false; periodFinished = false; seconds = study * 60; done = 0 }, modifier = Modifier.weight(1f)) { Text("إعادة") }
             }
-            OutlinedButton(onClick = { config = true }, modifier = Modifier.fillMaxWidth()) { Text("إعداد الجلسة") }
+            OutlinedButton(onClick = { click(); config = true }, modifier = Modifier.fillMaxWidth()) { Text("إعداد الجلسة") }
             Text("الحظر يعتمد على خدمة إمكانية الوصول وقد يتوقف إذا عُطّلت من إعدادات Android.", color = Gold, fontSize = 11.sp)
         }
     }
@@ -160,6 +165,7 @@ private fun FocusScreen(panel: Color, fg: Color) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(app.second, color = fg, modifier = Modifier.weight(1f))
                         Checkbox(checked = app.first in allowedApps, onCheckedChange = { checked ->
+                            click()
                             allowedApps = if (checked) allowedApps + app.first else allowedApps - app.first
                             prefs.edit().putStringSet("allowed_apps", allowedApps.toSet()).apply()
                         })
@@ -167,8 +173,8 @@ private fun FocusScreen(panel: Color, fg: Color) {
                 }
             }
         },
-        confirmButton = { Button(onClick = { showApps = false }) { Text("تم") } },
-        dismissButton = { TextButton(onClick = { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }) { Text("تفعيل قفل التركيز") } }
+        confirmButton = { Button(onClick = { click(); showApps = false }) { Text("تم") } },
+        dismissButton = { TextButton(onClick = { click(); context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }) { Text("تفعيل قفل التركيز") } }
     )
     if (periodFinished) AlertDialog(
         onDismissRequest = { },
@@ -213,7 +219,7 @@ private fun FocusScreen(panel: Color, fg: Color) {
 }
 
 @Composable
-private fun PdfScreen(panel: Color, fg: Color) {
+private fun PdfScreen(panel: Color, fg: Color, click: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val documentPrefs = remember { context.getSharedPreferences("study_documents", 0) }
@@ -273,7 +279,7 @@ private fun PdfScreen(panel: Color, fg: Color) {
         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("مكتبة الكتب", color = fg, fontSize = 21.sp, fontWeight = FontWeight.Bold)
             Text("ارفع ملف PDF لاستخراج النص وتقسيمه إلى وحدات تدريبية محلية.", color = fg)
-            Button(onClick = { picker.launch(arrayOf("application/pdf")) }, modifier = Modifier.fillMaxWidth(), enabled = !busy) { Text("اختيار ملف PDF") }
+            Button(onClick = { click(); picker.launch(arrayOf("application/pdf")) }, modifier = Modifier.fillMaxWidth(), enabled = !busy) { Text("اختيار ملف PDF") }
             if (pdf != null) Text("الملف المحدد: ${pdf?.lastPathSegment ?: "PDF"}", color = Cyan)
             if (busy) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 CircularProgressIndicator()
@@ -285,17 +291,17 @@ private fun PdfScreen(panel: Color, fg: Color) {
                 HorizontalDivider()
                 Text("الصف الدراسي", color = fg)
                 Box {
-                    OutlinedButton(onClick = { gradeExpanded = true }, modifier = Modifier.fillMaxWidth()) { Text(grade) }
+                    OutlinedButton(onClick = { click(); gradeExpanded = true }, modifier = Modifier.fillMaxWidth()) { Text(grade) }
                     DropdownMenu(expanded = gradeExpanded, onDismissRequest = { gradeExpanded = false }) {
                         listOf("الأول الابتدائي", "الثاني الابتدائي", "الثالث الابتدائي", "الرابع الابتدائي", "الخامس الابتدائي", "السادس الابتدائي", "الأول الإعدادي", "الثاني الإعدادي", "الثالث الإعدادي", "الأول الثانوي", "الثاني الثانوي", "الثالث الثانوي").forEach { item ->
-                            DropdownMenuItem(text = { Text(item) }, onClick = { grade = item; gradeExpanded = false })
+                            DropdownMenuItem(text = { Text(item) }, onClick = { click(); grade = item; gradeExpanded = false })
                         }
                     }
                 }
                 Text("الفصل الدراسي", color = fg)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = term.endsWith("الأول"), onClick = { term = "الفصل الدراسي الأول" }, label = { Text("الأول") })
-                    FilterChip(selected = term.endsWith("الثاني"), onClick = { term = "الفصل الدراسي الثاني" }, label = { Text("الثاني") })
+                    FilterChip(selected = term.endsWith("الأول"), onClick = { click(); term = "الفصل الدراسي الأول" }, label = { Text("الأول") })
+                    FilterChip(selected = term.endsWith("الثاني"), onClick = { click(); term = "الفصل الدراسي الثاني" }, label = { Text("الثاني") })
                 }
                 if (lessons.isNotEmpty()) {
                     Text("الوحدة النصية: ${lessonIndex + 1} من ${lessons.size}", color = fg)
@@ -379,7 +385,7 @@ private fun SettingsScreen(panel: Color, fg: Color, dark: Boolean, setDark: (Boo
         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text("تخصيص التجربة", color = fg, fontSize = 21.sp, fontWeight = FontWeight.Bold)
             SettingRow("الوضع الداكن", dark, setDark, fg)
-            SettingRow("الأصوات والمؤثرات", sound, setSound, fg)
+            SettingRow("صوت النقر داخل التطبيق", sound, setSound, fg)
             SettingRow("التنبيهات", alerts, setAlerts, fg)
             HorizontalDivider()
             Text("اللغة الحالية: العربية", color = fg)
