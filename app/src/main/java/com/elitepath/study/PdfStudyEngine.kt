@@ -77,7 +77,7 @@ object PdfStudyEngine {
 
     fun splitIntoLessons(text: String): List<String> {
         val paragraphs = text
-            .replace("\\r", "")
+            .replace("\r", "")
             .split(Regex("\\n\\s*\\n+"))
             .map { it.replace(Regex("\\s+"), " ").trim() }
             .filter { it.length >= 80 }
