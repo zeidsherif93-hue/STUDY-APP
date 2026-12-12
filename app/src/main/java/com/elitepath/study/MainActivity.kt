@@ -884,6 +884,7 @@ private fun PdfScreen(panel: Color, fg: Color, click: () -> Unit) {
 
 @Composable
 private fun SettingsScreen(panel: Color, fg: Color, updateStatus: String, updateBusy: Boolean, updateUrl: String?, checkUpdates: () -> Unit, dark: Boolean, setDark: (Boolean) -> Unit, sound: Boolean, setSound: (Boolean) -> Unit, alerts: Boolean, setAlerts: (Boolean) -> Unit, ringtoneUri: String?, chooseRingtone: () -> Unit, grade: String, system: String, track: String, saveAcademic: (String, String, String) -> Unit) {
+    val context = LocalContext.current
     Card(colors = CardDefaults.cardColors(containerColor = panel), shape = RoundedCornerShape(24.dp)) {
         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text("تخصيص التجربة", color = fg, fontSize = 21.sp, fontWeight = FontWeight.Bold)
