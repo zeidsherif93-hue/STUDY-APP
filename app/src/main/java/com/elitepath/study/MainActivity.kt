@@ -90,7 +90,7 @@ private fun StudyApp() {
                 when (page) {
                     0 -> FocusScreen(panel, fg, alerts, ::playClick)
                     1 -> PdfScreen(panel, fg, ::playClick)
-                    else -> SettingsScreen(panel, fg, dark, { playClick(); dark = it }, sound, { sound = it }, alerts, { playClick(); alerts = it })
+                    else -> SettingsScreen(panel, fg, dark, { playClick(); dark = it }, sound, { playClick(); sound = it }, alerts, { playClick(); alerts = it })
                 }
                 if (showSectionIntro) {
                     val introTitle = listOf("ابدأ جلسة تركيز", "ذاكر من ملفاتك", "خصص التطبيق")[page]
