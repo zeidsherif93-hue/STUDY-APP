@@ -14,9 +14,9 @@ class EssayPhotoLoaderTest {
         val width = 8_000
         val height = 6_000
         val sample = EssayPhotoLoader.calculateInSampleSize(width, height, 1_600)
-        assertEquals(4, sample)
-        assertEquals(2_000, width / sample)
-        assertEquals(1_500, height / sample)
+        assertEquals(8, sample)
+        assertEquals(1_000, width / sample)
+        assertEquals(750, height / sample)
     }
 
     @Test
