@@ -25,7 +25,7 @@ object PdfStudyEngine {
         } ?: throw IllegalStateException("تعذر فتح ملف PDF")
     }
 
-    fun makePracticeQuestions(text: String, limit: Int): List<StudyQuestion> {
+    fun makePracticeQuestions(text: String, limit: Int, optionCount: Int = 4): List<StudyQuestion> {
         val stopWords = setOf(
             "الذي", "التي", "الذين", "هذا", "هذه", "ذلك", "تلك", "هناك", "من", "إلى", "على", "عن",
             "في", "أن", "إن", "كان", "كانت", "يكون", "تكون", "هو", "هي", "هم", "هن", "مع", "ما",
@@ -56,9 +56,9 @@ object PdfStudyEngine {
                 .filter { kotlin.math.abs(it.length - answer.length) <= 4 }
                 .distinct()
                 .shuffled()
-                .take(3)
+                .take((optionCount - 1).coerceIn(2, 4))
                 .toList()
-            if (distractors.size < 3) return@forEach
+            if (distractors.size < (optionCount - 1).coerceIn(2, 4)) return@forEach
 
             val masked = sentence.replaceRange(target.range, "ــــــــــــ")
             val choices = (distractors + answer).shuffled()
