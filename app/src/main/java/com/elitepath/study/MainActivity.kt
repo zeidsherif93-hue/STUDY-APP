@@ -173,37 +173,131 @@ private fun FocusScreen(panel: Color, fg: Color) {
 
 @Composable
 private fun PdfScreen(panel: Color, fg: Color) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var pdf by remember { mutableStateOf<Uri?>(null) }
+    var pdfText by remember { mutableStateOf("") }
+    var lessons by remember { mutableStateOf<List<String>>(emptyList()) }
+    var lessonIndex by remember { mutableIntStateOf(0) }
     var mcq by remember { mutableIntStateOf(10) }
     var essay by remember { mutableIntStateOf(2) }
     var grade by remember { mutableStateOf("الثالث الثانوي") }
     var term by remember { mutableStateOf("الفصل الدراسي الأول") }
-    var expanded by remember { mutableStateOf(false) }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { pdf = it }
+    var gradeExpanded by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var questions by remember { mutableStateOf<List<StudyQuestion>>(emptyList()) }
+    var questionIndex by remember { mutableIntStateOf(0) }
+    var selectedAnswer by remember { mutableIntStateOf(-1) }
+    var correctCount by remember { mutableIntStateOf(0) }
+    var quizStarted by remember { mutableStateOf(false) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            pdf = uri
+            busy = true
+            error = null
+            questions = emptyList()
+            quizStarted = false
+            scope.launch {
+                try {
+                    runCatching {
+                        context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    pdfText = PdfStudyEngine.extractText(context, uri)
+                    lessons = PdfStudyEngine.splitIntoLessons(pdfText)
+                    lessonIndex = 0
+                    if (pdfText.isBlank()) error = "الملف لا يحتوي على نص قابل للاستخراج. قد يكون PDF عبارة عن صور ممسوحة ضوئيًا."
+                } catch (e: Exception) {
+                    error = "تعذر قراءة الملف: ${e.message ?: "خطأ غير معروف"}"
+                } finally {
+                    busy = false
+                }
+            }
+        }
+    }
     Card(colors = CardDefaults.cardColors(containerColor = panel), shape = RoundedCornerShape(24.dp)) {
         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("مكتبة الكتب", color = fg, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-            Text("اختر كتاب PDF من جهازك.", color = fg)
-            Button(onClick = { picker.launch(arrayOf("application/pdf")) }, modifier = Modifier.fillMaxWidth()) { Text("اختيار ملف PDF") }
-            if (pdf != null) Text("تم اختيار ملف: " + (pdf?.lastPathSegment ?: "PDF"), color = Cyan)
-            HorizontalDivider()
-            Text("الصف الدراسي", color = fg)
-            Box {
-                OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) { Text(grade) }
-                DropdownMenu(expanded, { expanded = false }) {
-                    listOf("الأول الثانوي", "الثاني الثانوي", "الثالث الثانوي").forEach { item -> DropdownMenuItem(text = { Text(item) }, onClick = { grade = item; expanded = false }) }
+            Text("ارفع ملف PDF لاستخراج النص وتقسيمه إلى وحدات تدريبية محلية.", color = fg)
+            Button(onClick = { picker.launch(arrayOf("application/pdf")) }, modifier = Modifier.fillMaxWidth(), enabled = !busy) { Text("اختيار ملف PDF") }
+            if (pdf != null) Text("الملف المحدد: ${pdf?.lastPathSegment ?: "PDF"}", color = Cyan)
+            if (busy) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                CircularProgressIndicator()
+                Text("جارٍ استخراج نص الكتاب...", color = fg)
+            }
+            error?.let { Text(it, color = Gold) }
+            if (pdfText.isNotBlank()) {
+                Text("تم استخراج ${pdfText.length} حرفًا • ${lessons.size} وحدة نصية", color = Cyan, fontWeight = FontWeight.Bold)
+                HorizontalDivider()
+                Text("الصف الدراسي", color = fg)
+                Box {
+                    OutlinedButton(onClick = { gradeExpanded = true }, modifier = Modifier.fillMaxWidth()) { Text(grade) }
+                    DropdownMenu(expanded = gradeExpanded, onDismissRequest = { gradeExpanded = false }) {
+                        listOf("الأول الابتدائي", "الثاني الابتدائي", "الثالث الابتدائي", "الرابع الابتدائي", "الخامس الابتدائي", "السادس الابتدائي", "الأول الإعدادي", "الثاني الإعدادي", "الثالث الإعدادي", "الأول الثانوي", "الثاني الثانوي", "الثالث الثانوي").forEach { item ->
+                            DropdownMenuItem(text = { Text(item) }, onClick = { grade = item; gradeExpanded = false })
+                        }
+                    }
+                }
+                Text("الفصل الدراسي", color = fg)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = term.endsWith("الأول"), onClick = { term = "الفصل الدراسي الأول" }, label = { Text("الأول") })
+                    FilterChip(selected = term.endsWith("الثاني"), onClick = { term = "الفصل الدراسي الثاني" }, label = { Text("الثاني") })
+                }
+                if (lessons.isNotEmpty()) {
+                    Text("الوحدة النصية: ${lessonIndex + 1} من ${lessons.size}", color = fg)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { lessonIndex = (lessonIndex - 1).coerceAtLeast(0) }, enabled = lessonIndex > 0) { Text("السابقة") }
+                        OutlinedButton(onClick = { lessonIndex = (lessonIndex + 1).coerceAtMost(lessons.lastIndex) }, enabled = lessonIndex < lessons.lastIndex) { Text("التالية") }
+                    }
+                    Text(lessons[lessonIndex].take(700), color = fg, fontSize = 13.sp)
+                }
+                Text("عدد أسئلة الاختيار من متعدد: $mcq", color = fg)
+                Slider(value = mcq.toFloat(), onValueChange = { mcq = it.toInt() }, valueRange = 1f..30f, steps = 28)
+                Text("عدد الأسئلة المقالية المطلوبة: $essay", color = fg)
+                Slider(value = essay.toFloat(), onValueChange = { essay = it.toInt() }, valueRange = 0f..10f, steps = 9)
+                Button(
+                    onClick = {
+                        val source = lessons.getOrNull(lessonIndex)?.takeIf { it.length >= 80 } ?: pdfText
+                        questions = PdfStudyEngine.makePracticeQuestions(source, mcq)
+                        questionIndex = 0
+                        selectedAnswer = -1
+                        correctCount = 0
+                        quizStarted = questions.isNotEmpty()
+                        if (questions.isEmpty()) error = "النص المستخرج لا يحتوي على عبارات كافية لإنشاء أسئلة تدريبية موثوقة. جرّب وحدة أخرى أو ملفًا نصيًا أوضح."
+                        else error = null
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("إنشاء تدريب من نص الملف") }
+                Text("تنبيه: الأسئلة الحالية تدريب إكمال عبارة مستخرج من نص الكتاب محليًا، وليست أسئلة مولدة بالذكاء الاصطناعي أو ضمانًا لتغطية المنهج. إعداد المقال محفوظ، لكن التقييم الآلي للمقال وOCR يحتاجان تطويرًا منفصلًا.", color = Gold, fontSize = 12.sp)
+            }
+        }
+    }
+    if (quizStarted && questions.isNotEmpty()) {
+        val q = questions[questionIndex]
+        Card(colors = CardDefaults.cardColors(containerColor = panel), shape = RoundedCornerShape(24.dp)) {
+            Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("تدريب من ملفك • سؤال ${questionIndex + 1} / ${questions.size}", color = Cyan, fontWeight = FontWeight.Bold)
+                Text(q.prompt, color = fg, fontSize = 17.sp)
+                q.options.forEachIndexed { index, option ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = selectedAnswer == index, onClick = { if (selectedAnswer == -1) { selectedAnswer = index; if (index == q.correctIndex) correctCount++ } }, enabled = selectedAnswer == -1)
+                        Text(option, color = fg, modifier = Modifier.weight(1f))
+                    }
+                }
+                if (selectedAnswer != -1) {
+                    Text(if (selectedAnswer == q.correctIndex) "إجابة صحيحة" else "الإجابة الصحيحة: ${q.options[q.correctIndex]}", color = if (selectedAnswer == q.correctIndex) Cyan else Gold, fontWeight = FontWeight.Bold)
+                    Text(q.explanation, color = fg, fontSize = 13.sp)
+                    Button(onClick = {
+                        if (questionIndex < questions.lastIndex) {
+                            questionIndex++
+                            selectedAnswer = -1
+                        } else {
+                            quizStarted = false
+                            error = "انتهى التدريب: أجبت صحيحًا عن $correctCount من ${questions.size}."
+                        }
+                    }, modifier = Modifier.fillMaxWidth()) { Text(if (questionIndex == questions.lastIndex) "إنهاء التدريب" else "السؤال التالي") }
                 }
             }
-            Text("الفصل الدراسي", color = fg)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(term.endsWith("الأول"), { term = "الفصل الدراسي الأول" }, label = { Text("الأول") })
-                FilterChip(term.endsWith("الثاني"), { term = "الفصل الدراسي الثاني" }, label = { Text("الثاني") })
-            }
-            Text("أسئلة الاختيار من متعدد: " + mcq, color = fg)
-            Slider(mcq.toFloat(), { mcq = it.toInt() }, valueRange = 0f..50f, steps = 49)
-            Text("الأسئلة المقالية: " + essay, color = fg)
-            Slider(essay.toFloat(), { essay = it.toInt() }, valueRange = 0f..20f, steps = 19)
-            Text("اختيار الملف وضبط إعدادات التدريب متاحان. قراءة محتوى PDF وتوليد الأسئلة وتصحيحها بالذكاء الاصطناعي تحتاج خدمة خلفية آمنة، ولم يتم الادعاء بتفعيلها بعد.", color = Gold, fontSize = 12.sp)
         }
     }
 }
