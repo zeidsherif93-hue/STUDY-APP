@@ -371,7 +371,7 @@ private fun PdfScreen(panel: Color, fg: Color, click: () -> Unit) {
         val uri = cameraOutputUri
         if (captured && uri != null) {
             essayPhoto = uri
-            documentPrefs.edit().putString("essay_photo_uri", uri.toString()).apply()
+            documentPrefs.edit().putString(essayPhotoKey, uri.toString()).apply()
         } else if (uri != null) {
             runCatching { context.contentResolver.delete(uri, null, null) }
         }
