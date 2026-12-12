@@ -1,6 +1,8 @@
 package com.elitepath.study
 
 import android.net.Uri
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.content.Intent
 import android.content.ComponentName
 import android.content.pm.PackageManager
@@ -37,11 +39,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.foundation.Image
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private val Ink = Color(0xFF101522)
 private val Panel = Color(0xFF1B2435)
@@ -289,7 +296,25 @@ private fun PdfScreen(panel: Color, fg: Color, click: () -> Unit) {
     var quizStarted by remember { mutableStateOf(false) }
     var essayDraft by remember { mutableStateOf("") }
     var savedEssay by remember { mutableStateOf("") }
+    var essayPhoto by remember { mutableStateOf(documentPrefs.getString("essay_photo_uri", null)?.let { runCatching { Uri.parse(it) }.getOrNull() }) }
+    var essayPhotoBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var photoLoading by remember { mutableStateOf(false) }
+    val essayPhotoPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            essayPhoto = uri
+            documentPrefs.edit().putString("essay_photo_uri", uri.toString()).apply()
+        }
+    }
     val essayPrefs = remember { context.getSharedPreferences("study_essays", 0) }
+    LaunchedEffect(essayPhoto?.toString()) {
+        val uri = essayPhoto ?: run { essayPhotoBitmap = null; return@LaunchedEffect }
+        photoLoading = true
+        essayPhotoBitmap = withContext(Dispatchers.IO) {
+            runCatching { context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) } }.getOrNull()
+        }
+        photoLoading = false
+    }
     LaunchedEffect(pdf?.toString(), lessonIndex) {
         val key = (pdf?.toString() ?: "none") + "_" + lessonIndex
         essayDraft = essayPrefs.getString(key, "") ?: ""
@@ -423,8 +448,32 @@ private fun PdfScreen(panel: Color, fg: Color, click: () -> Unit) {
                         savedEssay = essayDraft
                     }, modifier = Modifier.fillMaxWidth(), enabled = essayDraft.isNotBlank()) { Text("حفظ الإجابة") }
                     if (savedEssay.isNotBlank()) Text("تم حفظ إجابتك على هذا الجهاز.", color = Cyan, fontSize = 12.sp)
+                    HorizontalDivider()
+                    Text("إرسال صورة الحل المكتوب", color = Cyan, fontWeight = FontWeight.Bold)
+                    Text("حل السؤال على ورقة، ثم صوّر الحل واختر الصورة من جهازك.", color = fg, fontSize = 13.sp)
+                    OutlinedButton(
+                        onClick = { click(); essayPhotoPicker.launch(arrayOf("image/*")) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text(if (essayPhoto == null) "اختيار صورة الحل" else "تغيير صورة الحل") }
+                    if (photoLoading) CircularProgressIndicator()
+                    essayPhotoBitmap?.let { bitmap ->
+                        Image(
+                            bitmap = bitmap.asImageBitmap(),
+                            contentDescription = "صورة إجابة الطالب",
+                            modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp),
+                            contentScale = ContentScale.Fit
+                        )
+                        Text("تم إرفاق صورة الحل. لم يتم تصحيحها آليًا بعد.", color = Gold, fontSize = 12.sp)
+                        TextButton(onClick = {
+                            essayPhoto = null
+                            essayPhotoBitmap = null
+                            documentPrefs.edit().remove("essay_photo_uri").apply()
+                        }) { Text("إزالة الصورة") }
+                    } ?: if (essayPhoto != null && !photoLoading) {
+                        Text("تعذر عرض الصورة المختارة. جرّب صورة أخرى.", color = Gold, fontSize = 12.sp)
+                    }
                 }
-                Text("تنبيه: اختيار الصف والفصل ينظم إعداداتك فقط ولا يثبت مطابقة الملف للمنهج. الأسئلة محلية وليست مولدة بالذكاء الاصطناعي. المقال يُحفظ كتابةً فقط، ولا يتوفر OCR للملفات المصورة أو تصحيح آلي.", color = Gold, fontSize = 12.sp)
+                Text("تنبيه: اختيار الصف والفصل ينظم إعداداتك فقط ولا يثبت مطابقة الملف للمنهج. الأسئلة محلية وليست مولدة بالذكاء الاصطناعي. يمكن إرفاق صورة الحل، لكن OCR العربي والتصحيح الآلي يحتاجان خدمة ذكاء اصطناعي موصولة ولم يُفعّلا بعد.", color = Gold, fontSize = 12.sp)
             }
         }
     }
