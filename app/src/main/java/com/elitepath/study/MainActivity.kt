@@ -14,6 +14,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.os.Build
+import java.time.LocalDate
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -138,6 +139,8 @@ private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, click: () -> U
     var active by remember { mutableStateOf(false) }
     var onRest by remember { mutableStateOf(false) }
     var done by remember { mutableIntStateOf(0) }
+    val todayKey = LocalDate.now().toString()
+    var todayMinutes by remember { mutableIntStateOf(if (prefs.getString("stats_day", "") == todayKey) prefs.getInt("stats_minutes", 0) else 0) }
     var config by remember { mutableStateOf(false) }
     var periodFinished by remember { mutableStateOf(false) }
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
@@ -152,7 +155,11 @@ private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, click: () -> U
             seconds = (seconds - 1).coerceAtLeast(0)
         } else if (active && seconds == 0) {
             active = false
-            if (!onRest) done++
+            if (!onRest) {
+                done++
+                todayMinutes += study
+                prefs.edit().putString("stats_day", todayKey).putInt("stats_minutes", todayMinutes).apply()
+            }
             if (alerts && (Build.VERSION.SDK_INT < 33 || context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)) {
                 val manager = context.getSystemService(NotificationManager::class.java)
                 val channelId = "study_focus_periods"
@@ -181,6 +188,7 @@ private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, click: () -> U
             Text(if (onRest) "وقت الراحة" else "جلسة التركيز", color = fg, fontSize = 21.sp, fontWeight = FontWeight.Bold)
             Text("%02d:%02d".format(seconds / 60, seconds % 60), color = Gold, fontSize = 48.sp, fontWeight = FontWeight.Bold)
             Text("الفترات المكتملة: " + done, color = fg)
+            Text("إجمالي تركيز اليوم: $todayMinutes دقيقة", color = Cyan, fontWeight = FontWeight.SemiBold)
             if (periodFinished) Text("انتهت الفترة. اختر الخطوة التالية.", color = Gold, fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Button(onClick = { click(); active = !active }, modifier = Modifier.weight(1f)) { Text(if (active) "إيقاف مؤقت" else "ابدأ") }
@@ -320,7 +328,18 @@ private fun PdfScreen(panel: Color, fg: Color, click: () -> Unit) {
             Text("مكتبة الكتب", color = fg, fontSize = 21.sp, fontWeight = FontWeight.Bold)
             Text("ارفع ملف PDF لاستخراج النص وتقسيمه إلى وحدات تدريبية محلية.", color = fg)
             Button(onClick = { click(); picker.launch(arrayOf("application/pdf")) }, modifier = Modifier.fillMaxWidth(), enabled = !busy) { Text("اختيار ملف PDF") }
-            if (pdf != null) Text("الملف المحدد: ${pdf?.lastPathSegment ?: "PDF"}", color = Cyan)
+            if (pdf != null) {
+                Text("الملف المحدد: ${pdf?.lastPathSegment ?: "PDF"}", color = Cyan)
+                TextButton(onClick = {
+                    click()
+                    pdf = null
+                    pdfText = ""
+                    lessons = emptyList()
+                    questions = emptyList()
+                    quizStarted = false
+                    documentPrefs.edit().remove("last_pdf_uri").apply()
+                }) { Text("إزالة الملف المحدد") }
+            }
             if (busy) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 CircularProgressIndicator()
                 Text("جارٍ استخراج نص الكتاب...", color = fg)
