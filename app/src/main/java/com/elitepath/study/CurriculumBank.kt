@@ -168,6 +168,8 @@ fun SmartStudyScreen(panel:Color,fg:Color,click:()->Unit,grade:String,system:Str
     }
     var answeredCount by remember(progressKey) { mutableIntStateOf(progressPrefs.getInt(progressKey + "_answered", 0)) }
     var correctCount by remember(progressKey) { mutableIntStateOf(progressPrefs.getInt(progressKey + "_correct", 0)) }
+    var essayAnsweredCount by remember(progressKey) { mutableIntStateOf(progressPrefs.getInt(progressKey + "_essay_answered", 0)) }
+    var essayDone by remember(progressKey, active?.id) { mutableStateOf(active?.let { progressPrefs.getBoolean(progressKey + "_essay_done_" + it.id, false) } ?: false) }
     val shown=when(filter){"اختيار من متعدد"->bank.filter{it.type==BankQuestionType.MCQ};"مقالي"->bank.filter{it.type==BankQuestionType.ESSAY};else->bank}
     Card(colors=CardDefaults.cardColors(containerColor=panel),shape=RoundedCornerShape(26.dp),elevation=CardDefaults.cardElevation(defaultElevation=4.dp)) {
         Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
@@ -205,14 +207,16 @@ fun SmartStudyScreen(panel:Color,fg:Color,click:()->Unit,grade:String,system:Str
                 Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF173B4A).copy(alpha=.72f)),shape=RoundedCornerShape(14.dp)) {
                     Column(Modifier.fillMaxWidth().padding(12.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
                         Text("تقدمك المحفوظ في المادة",color=Color.White,fontWeight=FontWeight.Bold,fontSize=13.sp)
-                        Text("أسئلة اختيار من متعدد تمت الإجابة عنها: $answeredCount • الصحيحة: $correctCount",color=Color.White,fontSize=12.sp)
+                        Text("اختيار من متعدد: $answeredCount مجاب عنها • $correctCount صحيحة",color=Color.White,fontSize=12.sp)
                         LinearProgressIndicator(progress={if(bank.count { it.type==BankQuestionType.MCQ }==0) 0f else (answeredCount.toFloat()/bank.count { it.type==BankQuestionType.MCQ }).coerceIn(0f,1f)},modifier=Modifier.fillMaxWidth(),color=Color(0xFF55D6C2))
+                        Text("المقالي: $essayAnsweredCount إجابة محفوظة كمكتملة",color=Color.White,fontSize=12.sp)
+                        LinearProgressIndicator(progress={if(bank.count { it.type==BankQuestionType.ESSAY }==0) 0f else (essayAnsweredCount.toFloat()/bank.count { it.type==BankQuestionType.ESSAY }).coerceIn(0f,1f)},modifier=Modifier.fillMaxWidth(),color=Color(0xFFFFC76A))
                     }
                 }
                 Row(horizontalArrangement=Arrangement.spacedBy(5.dp)) { listOf("الكل","اختيار من متعدد","مقالي").forEach { FilterChip(selected=filter==it,onClick={filter=it;active=null},label={Text(it)}) } }
                 if(active==null) {
                     if(shown.isEmpty()) Text("بنك هذه المادة قيد الإعداد والمراجعة. لن نعرض أسئلة غير موثقة أو إجابات تخمينية.",color=Color(0xFFFFC76A),fontSize=13.sp)
-                    shown.forEach { q -> OutlinedButton(onClick={click();active=q;selected=-1;answer=""},modifier=Modifier.fillMaxWidth()) { Column(Modifier.fillMaxWidth(),horizontalAlignment=Alignment.Start) { Text(if(q.type==BankQuestionType.MCQ)"اختيار من متعدد" else "سؤال مقالي",fontWeight=FontWeight.Bold);Text(q.prompt,maxLines=2) } } }
+                    shown.forEach { q -> OutlinedButton(onClick={click();active=q;selected=-1;answer=progressPrefs.getString(progressKey + "_essay_" + q.id, "") ?: ""},modifier=Modifier.fillMaxWidth()) { Column(Modifier.fillMaxWidth(),horizontalAlignment=Alignment.Start) { Text(if(q.type==BankQuestionType.MCQ)"اختيار من متعدد" else "سؤال مقالي",fontWeight=FontWeight.Bold);Text(q.prompt,maxLines=2) } } }
                 } else {
                     val q=active!!
                     Text(q.prompt,color=fg,fontSize=17.sp,fontWeight=FontWeight.SemiBold)
@@ -232,7 +236,7 @@ fun SmartStudyScreen(panel:Color,fg:Color,click:()->Unit,grade:String,system:Str
                         },enabled=selected==-1);Text(opt,color=fg)} }
                         if(selected>=0){Text(if(selected==q.correctIndex)"إجابة صحيحة" else "الإجابة الصحيحة: "+q.options[q.correctIndex],color=if(selected==q.correctIndex)Color(0xFF55D6C2) else Color(0xFFFFC76A),fontWeight=FontWeight.Bold);Text(q.explanation,color=fg,fontSize=13.sp)}
                     } else {
-                        OutlinedTextField(value=answer,onValueChange={answer=it},modifier=Modifier.fillMaxWidth().heightIn(min=120.dp),label={Text("اكتب إجابتك")})
+                        OutlinedTextField(value=answer,onValueChange={answer=it;progressPrefs.edit().putString(progressKey + "_essay_" + q.id,it).apply()},modifier=Modifier.fillMaxWidth().heightIn(min=120.dp),label={Text("اكتب إجابتك")})
                         OutlinedButton(onClick={answerPhotoPicker.launch(arrayOf("image/*"))},modifier=Modifier.fillMaxWidth(),enabled=!photoBusy){Text("رفع صورة الحل من المعرض")}
                         if(photoBusy) CircularProgressIndicator()
                         answerPhoto?.let { bitmap ->
@@ -242,7 +246,7 @@ fun SmartStudyScreen(panel:Color,fg:Color,click:()->Unit,grade:String,system:Str
                                     photoBusy=true
                                     try {
                                         val recognized=withContext(Dispatchers.IO){EssayPhotoOcr.recognizeArabic(context,bitmap)}
-                                        if(recognized.text.isNotBlank()){answer=recognized.text;photoMessage="تم استخراج النص بنسبة وضوح تقريبية "+recognized.confidence+"%. راجعه وصحح أي أخطاء."}else photoMessage="لم نستطع قراءة النص بوضوح. اكتب إجابتك يدويًا أو جرّب صورة أوضح."
+                                        if(recognized.text.isNotBlank()){answer=recognized.text;progressPrefs.edit().putString(progressKey + "_essay_" + q.id,recognized.text).apply();photoMessage="تم استخراج النص بنسبة وضوح تقريبية "+recognized.confidence+"%. راجعه وصحح أي أخطاء."}else photoMessage="لم نستطع قراءة النص بوضوح. اكتب إجابتك يدويًا أو جرّب صورة أوضح."
                                     } catch(e:Exception){photoMessage=e.message ?: "تعذر استخراج النص من الصورة."}
                                     finally{photoBusy=false}
                                 }
@@ -250,6 +254,18 @@ fun SmartStudyScreen(panel:Color,fg:Color,click:()->Unit,grade:String,system:Str
                         }
                         photoMessage?.let { Text(it,color=Color(0xFFFFC76A),fontSize=12.sp) }
                         if(answer.isNotBlank()){val result=EssayAnswerEvaluator.evaluate(q.modelAnswer+" "+q.acceptedMethods.joinToString(" "),answer);Text("مؤشر تغطية أولي: "+result.coveragePercent+"% — ليس درجة امتحان رسمية.",color=Color(0xFFFFC76A),fontSize=12.sp);Text("نموذج الإجابة: "+q.modelAnswer,color=fg,fontSize=13.sp);Text("طرق وأفكار بديلة: "+q.acceptedMethods.joinToString(" • "),color=fg,fontSize=12.sp);Text("عناصر التقييم: "+q.rubric.joinToString(" • "),color=fg,fontSize=12.sp)}
+                    }
+                    if(q.type==BankQuestionType.ESSAY) {
+                        OutlinedButton(onClick={
+                            val doneKey = progressKey + "_essay_done_" + q.id
+                            if(!progressPrefs.getBoolean(doneKey,false)) {
+                                essayAnsweredCount += 1
+                                progressPrefs.edit().putBoolean(doneKey,true).putInt(progressKey + "_essay_answered",essayAnsweredCount).apply()
+                                essayDone = true
+                            }
+                        },enabled=answer.isNotBlank() && !essayDone,modifier=Modifier.fillMaxWidth()) {
+                            Text(if(essayDone) "تم حفظ الإجابة كمكتملة" else "حفظ الإجابة كمكتملة")
+                        }
                     }
                     Text("المصدر: "+q.sourceLabel+" • "+q.sourceYear,color=fg.copy(alpha=.65f),fontSize=11.sp)
                     OutlinedButton(onClick={active=null;selected=-1;answer=""},modifier=Modifier.fillMaxWidth()){Text("العودة للأسئلة")}
