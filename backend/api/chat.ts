@@ -20,7 +20,7 @@ export default async function handler(request: Request): Promise<Response> {
   if (request.method === "OPTIONS") return json({ ok: true });
   if (request.method !== "POST") return json({ error: "استخدم طلب POST." }, 405);
 
-  const token = process.env.VERCEL_OIDC_TOKEN;
+  const token = request.headers.get("x-vercel-oidc-token") || process.env.VERCEL_OIDC_TOKEN;
   if (!token) return json({ error: "خدمة الذكاء الاصطناعي لم تُفعّل على الخادم بعد." }, 503);
 
   let body: any;
@@ -69,8 +69,15 @@ export default async function handler(request: Request): Promise<Response> {
     });
     const result: any = await upstream.json().catch(() => ({}));
     if (!upstream.ok) {
-      const status = upstream.status === 429 ? 429 : upstream.status === 402 || upstream.status === 403 ? 503 : 502;
-      return json({ error: status === 429 ? "الطلبات كثيرة حاليًا. انتظر قليلًا ثم حاول مجددًا." : "تعذر تشغيل خدمة الذكاء الاصطناعي حاليًا." }, status);
+      const gatewayMessage = String(result?.error?.message || result?.message || "");
+      const billingRequired = upstream.status === 403 && /credit card|customer_verification_required|free AI Gateway credit/i.test(gatewayMessage);
+      const status = upstream.status === 429 ? 429 : 503;
+      const error = status === 429
+        ? "الطلبات كثيرة حاليًا. انتظر قليلًا ثم حاول مجددًا."
+        : billingRequired
+          ? "المساعد الذكي يحتاج تفعيل خدمة AI Gateway على حساب مالك الخدمة. اطلب من ولي أمرك مراجعة إعدادات الخدمة."
+          : "تعذر تشغيل خدمة الذكاء الاصطناعي حاليًا.";
+      return json({ error }, status);
     }
     const answer = result?.choices?.[0]?.message?.content;
     if (typeof answer !== "string" || !answer.trim()) return json({ error: "وصل رد غير مكتمل من خدمة الذكاء الاصطناعي." }, 502);
