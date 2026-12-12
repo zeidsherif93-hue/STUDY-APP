@@ -107,8 +107,32 @@ private fun StudyApp() {
             }
         }) { padding ->
             Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(bg, if (dark) Color(0xFF172B3B) else Color(0xFFE6F0F4)))).padding(padding).verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                Text("STUDY SPACE", color = Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                Text(listOf("التركيز", "المذاكرة الذكية", "الإعدادات")[page], color = fg, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = panel),
+                    shape = RoundedCornerShape(26.dp),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 5.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 17.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text("STUDY SPACE", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.4.sp)
+                            Text(listOf("التركيز", "المذاكرة الذكية", "الإعدادات")[page], color = fg, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
+                            Text("مساحتك الذكية لإنجاز أفضل", color = fg.copy(alpha = 0.68f), fontSize = 12.sp)
+                        }
+                        Box(
+                            Modifier.size(48.dp).background(
+                                Brush.linearGradient(listOf(Cyan.copy(alpha = 0.28f), Gold.copy(alpha = 0.22f))),
+                                RoundedCornerShape(16.dp)
+                            ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Default.CenterFocusStrong, contentDescription = null, tint = Gold, modifier = Modifier.size(27.dp))
+                        }
+                    }
+                }
                 when (page) {
                     0 -> FocusScreen(panel, fg, alerts, ::playClick)
                     1 -> PdfScreen(panel, fg, ::playClick)
