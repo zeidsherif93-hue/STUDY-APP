@@ -762,7 +762,7 @@ private fun SettingsScreen(panel: Color, fg: Color, dark: Boolean, setDark: (Boo
             HorizontalDivider()
             Text("اللغة الحالية: العربية", color = fg)
             Text("صلاحيات إدارة التطبيقات والإشعارات ستحتاج موافقة صريحة، وتخضع لحدود نظام Android.", color = fg, fontSize = 13.sp)
-            Text("STUDY SPACE • 0.8.0", color = Gold, fontSize = 12.sp)
+            Text("STUDY SPACE • 0.9.0", color = Gold, fontSize = 12.sp)
         }
     }
 }
