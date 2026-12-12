@@ -315,7 +315,7 @@ private fun PdfScreen(panel: Color, fg: Color, click: () -> Unit) {
     var pdf by remember { mutableStateOf(documentPrefs.getString("last_pdf_uri", null)?.let { runCatching { Uri.parse(it) }.getOrNull() }) }
     var pdfText by remember { mutableStateOf("") }
     var lessons by remember { mutableStateOf<List<String>>(emptyList()) }
-    var lessonIndex by remember { mutableIntStateOf(0) }
+    var lessonIndex by remember { mutableIntStateOf(pdf?.let { documentPrefs.getInt("last_lesson_index_" + it.toString().hashCode(), 0) } ?: 0) }
     val progressKey = remember(pdf?.toString(), lessonIndex) {
         "quiz_progress_" + (pdf?.toString()?.hashCode() ?: 0) + "_" + lessonIndex
     }
@@ -390,6 +390,7 @@ private fun PdfScreen(panel: Color, fg: Color, click: () -> Unit) {
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
+            lessonIndex = documentPrefs.getInt("last_lesson_index_" + uri.toString().hashCode(), 0)
             pdf = uri
             documentPrefs.edit().putString("last_pdf_uri", uri.toString()).apply()
         }
