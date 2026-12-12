@@ -219,7 +219,18 @@ private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, click: () -> U
             OutlinedButton(onClick = { click(); showApps = true }, modifier = Modifier.fillMaxWidth()) { Text("اختيار التطبيقات (" + allowedApps.size + ")") }
             if (allowedApps.isNotEmpty()) installedApps.filter { it.first in allowedApps }.forEach { app -> Text("✓ " + app.second, color = Cyan) }
             Text(if (onRest) "وقت الراحة" else "جلسة التركيز", color = fg, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-            Text("%02d:%02d".format(seconds / 60, seconds % 60), color = Gold, fontSize = 48.sp, fontWeight = FontWeight.Bold)
+            val periodDuration = (if (onRest) rest else study) * 60
+            val timerProgress = if (periodDuration > 0) 1f - seconds.toFloat() / periodDuration.toFloat() else 0f
+            Box(Modifier.size(176.dp), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(
+                    progress = timerProgress.coerceIn(0f, 1f),
+                    modifier = Modifier.fillMaxSize(),
+                    strokeWidth = 10.dp,
+                    color = if (onRest) Cyan else Gold,
+                    trackColor = fg.copy(alpha = 0.12f)
+                )
+                Text("%02d:%02d".format(seconds / 60, seconds % 60), color = Gold, fontSize = 38.sp, fontWeight = FontWeight.Bold)
+            }
             Text("الفترات المكتملة: " + done, color = fg)
             Text("إجمالي تركيز اليوم: $todayMinutes دقيقة", color = Cyan, fontWeight = FontWeight.SemiBold)
             if (periodFinished) Text("انتهت الفترة. اختر الخطوة التالية.", color = Gold, fontWeight = FontWeight.Bold)
