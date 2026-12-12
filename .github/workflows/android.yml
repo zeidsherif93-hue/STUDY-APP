@@ -12,13 +12,15 @@ on:
         type: boolean
         default: false
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: study-space-android-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     env:
       RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
       RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
@@ -32,6 +34,7 @@ jobs:
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
       - name: Prepare permanent release signing key
+        if: github.event_name != 'pull_request'
         run: |
           set -euo pipefail
           test -n "$RELEASE_KEYSTORE_BASE64" || { echo "Missing GitHub Actions secret RELEASE_KEYSTORE_BASE64"; exit 1; }
@@ -47,39 +50,63 @@ jobs:
           mkdir -p app/src/main/assets/tessdata
           curl --fail --location --retry 3 https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/main/ara.traineddata -o app/src/main/assets/tessdata/ara.traineddata
           test $(stat -c%s app/src/main/assets/tessdata/ara.traineddata) -gt 1200000
-      - name: Build debug APK, self-use release APK, and tests
-        run: gradle testDebugUnitTest assembleDebug assembleRelease
-      - name: Verify APK signatures
+      - name: Run tests and build APKs
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            gradle testDebugUnitTest assembleDebug
+          else
+            gradle testDebugUnitTest assembleDebug assembleRelease
+          fi
+      - name: Verify debug APK signature
+        run: |
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
+          test -n "$APKSIGNER"
+          "$APKSIGNER" verify --verbose app/build/outputs/apk/debug/app-debug.apk
+      - name: Verify release APK signature
+        if: github.event_name != 'pull_request'
         run: |
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
           test -n "$APKSIGNER"
           "$APKSIGNER" verify --verbose app/build/outputs/apk/release/app-release.apk
-          "$APKSIGNER" verify --verbose app/build/outputs/apk/debug/app-debug.apk
       - name: Upload installable release APK
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: study-app-self-use-release
           path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
           name: study-app-debug
           path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+  publish:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: study-app-self-use-release
+          path: release
       - name: Publish verified APK as GitHub Release
-        if: github.event_name == 'workflow_dispatch' && inputs.publish_release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          VERSION_CODE=$(awk -F'=' '/versionCode[[:space:]]*=/ {gsub(/[[:space:]]/,"",$2); print $2; exit}' app/build.gradle.kts)
-          VERSION_NAME=$(awk -F'"' '/versionName[[:space:]]*=/ {print $2; exit}' app/build.gradle.kts)
+          VERSION_CODE=$(awk -F'=' '/versionCode[[:space:]]*=/ {gsub(/[[:space:]]/,"",$2); print $2; exit}' <(curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/app/build.gradle.kts"))
+          VERSION_NAME=$(awk -F'"' '/versionName[[:space:]]*=/ {print $2; exit}' <(curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/app/build.gradle.kts"))
           test -n "$VERSION_CODE"
           test -n "$VERSION_NAME"
           TAG="v$VERSION_CODE"
-          APK="app/build/outputs/apk/release/app-release.apk"
+          APK="release/app-release.apk"
           test -s "$APK"
-          if gh release view "$TAG" >/dev/null 2>&1; then
+          if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
             echo "Release $TAG already exists; increment versionCode before publishing a new update."
             exit 1
           fi
-          gh release create "$TAG" "$APK" --title "STUDY SPACE $VERSION_NAME" --notes "Verified STUDY SPACE Android update. Install over the existing app to keep local data." --latest
+          gh release create "$TAG" "$APK" --repo "${{ github.repository }}" --title "STUDY SPACE $VERSION_NAME" --notes "Verified STUDY SPACE Android update. Install over the existing app to keep local data." --latest
