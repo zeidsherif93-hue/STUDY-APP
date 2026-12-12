@@ -456,7 +456,8 @@ private fun PdfScreen(panel: Color, fg: Color, click: () -> Unit) {
                         modifier = Modifier.fillMaxWidth()
                     ) { Text(if (essayPhoto == null) "اختيار صورة الحل" else "تغيير صورة الحل") }
                     if (photoLoading) CircularProgressIndicator()
-                    essayPhotoBitmap?.let { bitmap ->
+                    if (essayPhotoBitmap != null) {
+                        val bitmap = essayPhotoBitmap!!
                         Image(
                             bitmap = bitmap.asImageBitmap(),
                             contentDescription = "صورة إجابة الطالب",
@@ -469,7 +470,7 @@ private fun PdfScreen(panel: Color, fg: Color, click: () -> Unit) {
                             essayPhotoBitmap = null
                             documentPrefs.edit().remove("essay_photo_uri").apply()
                         }) { Text("إزالة الصورة") }
-                    } ?: if (essayPhoto != null && !photoLoading) {
+                    } else if (essayPhoto != null && !photoLoading) {
                         Text("تعذر عرض الصورة المختارة. جرّب صورة أخرى.", color = Gold, fontSize = 12.sp)
                     }
                 }
