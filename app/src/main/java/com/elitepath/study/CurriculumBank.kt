@@ -233,9 +233,13 @@ fun SmartStudyScreen(panel:Color,fg:Color,click:()->Unit,grade:String,system:Str
                         q.options.forEachIndexed { i,opt -> Row(verticalAlignment=Alignment.CenterVertically){RadioButton(selected==i,onClick={
                             if(selected!=i) {
                                 val storedAnswer = progressPrefs.getInt(progressKey + "_answer_" + q.id,-1)
+                                val legacyFlagKey = progressKey + "_legacy_unknown_" + q.id
+                                val isLegacyUnknown = progressPrefs.getBoolean(legacyFlagKey,false) ||
+                                    (storedAnswer < 0 && progressPrefs.getBoolean(progressKey + "_q_" + q.id,false))
+                                if (isLegacyUnknown) progressPrefs.edit().putBoolean(legacyFlagKey,true).apply()
                                 val previous = when {
+                                    isLegacyUnknown -> -2
                                     storedAnswer >= 0 -> storedAnswer
-                                    progressPrefs.getBoolean(progressKey + "_q_" + q.id,false) -> -2
                                     else -> null
                                 }
                                 val updated = McqProgressTracker.record(McqProgress(answeredCount,correctCount),previous,i,q.correctIndex)
