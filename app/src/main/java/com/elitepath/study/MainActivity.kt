@@ -100,7 +100,7 @@ private fun StudyApp() {
     fun playClick() { if (sound) clickTone.startTone(ToneGenerator.TONE_PROP_BEEP, 45) }
     var showSectionIntro by remember { mutableStateOf(false) }
     LaunchedEffect(page, showWelcome) {
-        if (!showWelcome && !prefs.getBoolean("section_seen_" + page, false)) showSectionIntro = true
+        if (!showWelcome && page != 1 && !prefs.getBoolean("section_seen_" + page, false)) showSectionIntro = true
     }
     LaunchedEffect(dark, sound, alerts) {
         prefs.edit().putBoolean("dark_mode", dark).putBoolean("sound_enabled", sound).putBoolean("alerts_enabled", alerts).apply()
