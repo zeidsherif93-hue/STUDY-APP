@@ -590,6 +590,11 @@ private fun PdfScreen(panel: Color, fg: Color, click: () -> Unit) {
         Card(colors = CardDefaults.cardColors(containerColor = panel), shape = RoundedCornerShape(24.dp)) {
             Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("تدريب من ملفك • سؤال ${questionIndex + 1} / ${questions.size}", color = Cyan, fontWeight = FontWeight.Bold)
+                LinearProgressIndicator(
+                    progress = (questionIndex + 1).toFloat() / questions.size.toFloat(),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text("الإجابات الصحيحة حتى الآن: $correctCount", color = Gold, fontSize = 13.sp)
                 Text(q.prompt, color = fg, fontSize = 17.sp)
                 q.options.forEachIndexed { index, option ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
