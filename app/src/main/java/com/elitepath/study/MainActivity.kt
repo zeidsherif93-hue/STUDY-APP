@@ -913,7 +913,16 @@ private fun SettingsScreen(panel: Color, fg: Color, updateStatus: String, update
                         .onFailure { Toast.makeText(context, "تعذر فتح رابط التحديث", Toast.LENGTH_SHORT).show() }
                 }, modifier = Modifier.fillMaxWidth()) { Text("تنزيل التحديث") }
             }
-            Text("يتم فحص الإصدارات المنشورة علنًا. قد يتطلب Android تأكيد التثبيت، ولن يحذف التطبيق بياناتك أثناء الفحص.", color = fg.copy(alpha = 0.72f), fontSize = 12.sp)
+            Text("يتم فحص الإصدارات المنشورة علنًا. عند اكتشاف تحديث، يظهر تنبيه إذا كانت صلاحية الإشعارات مفعّلة. قد يتطلب Android تأكيد التثبيت، ولن يحذف التطبيق بياناتك أثناء الفحص.", color = fg.copy(alpha = 0.72f), fontSize = 12.sp)
+            OutlinedButton(
+                onClick = {
+                    val publishPage = Uri.parse("https://github.com/zeidsherif93-hue/STUDY-APP/actions/workflows/android.yml")
+                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, publishPage)) }
+                        .onFailure { Toast.makeText(context, "تعذر فتح صفحة نشر التحديث", Toast.LENGTH_SHORT).show() }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("إدارة نشر تحديث للطلاب • صلاحية المالك مطلوبة") }
+            Text("يفتح صفحة النشر الرسمية. يلزم تسجيل الدخول بحساب لديه صلاحية الكتابة على المستودع؛ GitHub هو الذي يتحقق من صلاحية المالك ولا يوجد مفتاح سري داخل التطبيق.", color = fg.copy(alpha = 0.72f), fontSize = 11.sp)
             HorizontalDivider()
             Text("اللغة الحالية: العربية", color = fg)
             Text("صلاحيات إدارة التطبيقات والإشعارات ستحتاج موافقة صريحة، وتخضع لحدود نظام Android.", color = fg, fontSize = 13.sp)
