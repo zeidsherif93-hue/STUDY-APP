@@ -69,6 +69,7 @@ private fun StudyApp() {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("study_settings", 0) }
     var page by remember { mutableIntStateOf(0) }
+    var showWelcome by remember { mutableStateOf(!prefs.getBoolean("welcome_seen", false)) }
     var dark by remember { mutableStateOf(prefs.getBoolean("dark_mode", true)) }
     var sound by remember { mutableStateOf(prefs.getBoolean("sound_enabled", true)) }
     var alerts by remember { mutableStateOf(prefs.getBoolean("alerts_enabled", true)) }
@@ -76,8 +77,8 @@ private fun StudyApp() {
     DisposableEffect(Unit) { onDispose { clickTone.release() } }
     fun playClick() { if (sound) clickTone.startTone(ToneGenerator.TONE_PROP_BEEP, 45) }
     var showSectionIntro by remember { mutableStateOf(false) }
-    LaunchedEffect(page) {
-        if (!prefs.getBoolean("section_seen_" + page, false)) showSectionIntro = true
+    LaunchedEffect(page, showWelcome) {
+        if (!showWelcome && !prefs.getBoolean("section_seen_" + page, false)) showSectionIntro = true
     }
     LaunchedEffect(dark, sound, alerts) {
         prefs.edit().putBoolean("dark_mode", dark).putBoolean("sound_enabled", sound).putBoolean("alerts_enabled", alerts).apply()
@@ -118,6 +119,30 @@ private fun StudyApp() {
                     )
                 }
             }
+        }
+        if (showWelcome) {
+            AlertDialog(
+                onDismissRequest = { },
+                containerColor = Panel,
+                title = {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                        Text("STUDY SPACE", color = Gold, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
+                        Text("مساحتك الذكية للمذاكرة", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    }
+                },
+                text = {
+                    Text(
+                        "نظّم وقتك، ذاكر من ملفات PDF، وتدرّب على الأسئلة وراجع إجاباتك. التصحيح وقراءة صور الحلول يعملان محليًا على جهازك دون اشتراك مدفوع.",
+                        color = Color.White
+                    )
+                },
+                confirmButton = {
+                    Button(onClick = {
+                        prefs.edit().putBoolean("welcome_seen", true).apply()
+                        showWelcome = false
+                    }, modifier = Modifier.fillMaxWidth()) { Text("ابدأ المذاكرة") }
+                }
+            )
         }
     }
 }
