@@ -25,11 +25,12 @@ android {
     namespace = "com.elitepath.study"
     compileSdk = 35
     defaultConfig {
-        applicationId = "com.elitepath.study"
+        // Separate application ID lets Android install this alongside the prior package.
+        applicationId = "com.elitepath.study.standalone"
         minSdk = 26
         targetSdk = 35
-        versionCode = 10
-        versionName = "0.9.1"
+        versionCode = 11
+        versionName = "0.9.2"
     }
     buildTypes {
         getByName("release") {
@@ -57,7 +58,6 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
 }
-
 
 // Make the offline Arabic OCR model available in both CI and local Android Studio builds.
 val ensureArabicOcrModel by tasks.registering {
