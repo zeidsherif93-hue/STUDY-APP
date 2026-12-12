@@ -42,6 +42,7 @@ Open with Android Studio or run:
 gradle assembleDebug
 ```
 
-Application version: `0.6.0` (versionCode 6)\nApplication ID: `com.elitepath.study`
+Application version: `0.7.0` (versionCode 7)
+Application ID: `com.elitepath.study`
 Minimum Android: API 26
 Target Android: API 35
