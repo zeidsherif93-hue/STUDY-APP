@@ -69,7 +69,7 @@ object PdfStudyEngine {
                 correctIndex = choices.indexOf(answer),
                 explanation = "موضع الكلمة في النص الأصلي: $sentence"
             ).let { question ->
-                question.copy(prompt = question.prompt + "\\n" + masked)
+                question.copy(prompt = question.prompt + "\n" + masked)
             }
         }
         return generated
