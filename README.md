@@ -4,7 +4,6 @@ Android study companion built with Kotlin and Jetpack Compose.
 
 ## Implemented in the current source
 - Arabic home navigation for Focus, Smart Study, and Settings.
-- AI tutor chat embedded in Smart Study, connected through a separate Vercel server endpoint to Vercel AI Gateway using GPT-4o mini. The server keeps gateway authentication off the Android client and can include the selected extracted PDF lesson as context.
 - Focus countdown with configurable study/rest duration, continuous mode, round count, explicit choices after each period, and automatic session completion. The timer uses an absolute deadline and restores the remaining time and current phase after the app process is recreated.
 - Focus configuration and selected app allowlist are saved locally. Pausing or ending a focus period turns off the active guard.
 - One-time first-entry guidance for each main section.
@@ -30,7 +29,7 @@ Android study companion built with Kotlin and Jetpack Compose.
 - PDF extraction works only when the PDF contains extractable text. Scanned/image-only PDFs need OCR, which is not implemented.
 - The current question generator is a lightweight local cloze exercise generator, not an AI model. Difficulty adapts only the number of answer choices and uses the last quiz score; it is not a full adaptive tutor. It does not guarantee pedagogically valid distractors or curriculum coverage. Grade and term selectors do not validate that a selected PDF matches a curriculum.
 - Essay handwriting/photo OCR and automated grading are not implemented. The app can capture, attach, persist, and preview a photo of handwritten work. Typed answers can receive a local keyword-coverage report only; this does not understand meaning, verify correctness, or grade handwriting.
-- The AI tutor chat is connected to a hosted backend, but a successful end-to-end model response from the Android app has not yet been verified. AI is not currently used to generate the local MCQs, interpret handwriting photos, OCR scanned PDFs, or semantically grade essays. Grade/term selection is organizational; the local question generator does not understand the curriculum.
+- The hosted AI tutor has been removed from the Android app. The app does not send student questions or lesson text to an AI service and does not require AI Gateway billing or credits. MCQ grading remains local. Typed essay feedback is a local keyword-coverage aid only; handwriting-photo OCR and automatic photo grading are not implemented. Grade/term selection is organizational; the local question generator does not understand the curriculum.
 - The onboarding guidance is brief first-entry text, not a full animated tour.
 - Multiple languages, actual audio effects, and scheduled notifications are not implemented; the sound and alert settings are preference toggles only.
 - No production signing key is stored in this repository. The Gradle release signing configuration and CI workflow now accept a private keystore through GitHub Actions secrets (`RELEASE_KEYSTORE_BASE64`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`). Until those secrets are configured, CI produces only a debug APK.
