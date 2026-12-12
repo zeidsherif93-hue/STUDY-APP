@@ -7,6 +7,12 @@ import android.provider.Settings
 import android.os.Bundle
 import android.media.AudioManager
 import android.media.ToneGenerator
+import android.Manifest
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -80,7 +86,7 @@ private fun StudyApp() {
                 Text("STUDY SPACE", color = Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
                 Text(listOf("التركيز", "المذاكرة الذكية", "الإعدادات")[page], color = fg, fontSize = 30.sp, fontWeight = FontWeight.Bold)
                 when (page) {
-                    0 -> FocusScreen(panel, fg, ::playClick)
+                    0 -> FocusScreen(panel, fg, alerts, ::playClick)
                     1 -> PdfScreen(panel, fg, ::playClick)
                     else -> SettingsScreen(panel, fg, dark, { playClick(); dark = it }, sound, { sound = it }, alerts, { playClick(); alerts = it })
                 }
@@ -106,7 +112,7 @@ private fun StudyApp() {
 }
 
 @Composable
-private fun FocusScreen(panel: Color, fg: Color, click: () -> Unit) {
+private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, click: () -> Unit) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("study_focus", 0) }
     var allowedApps by remember { mutableStateOf(prefs.getStringSet("allowed_apps", emptySet())?.toSet() ?: emptySet()) }
@@ -122,18 +128,33 @@ private fun FocusScreen(panel: Color, fg: Color, click: () -> Unit) {
     var done by remember { mutableIntStateOf(0) }
     var config by remember { mutableStateOf(false) }
     var periodFinished by remember { mutableStateOf(false) }
+    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     LaunchedEffect(active) { prefs.edit().putBoolean("focus_active", active).apply() }
     LaunchedEffect(study, rest, rounds, continuous) {
         prefs.edit().putInt("study_minutes", study).putInt("rest_minutes", rest)
             .putInt("round_count", rounds).putBoolean("continuous_mode", continuous).apply()
     }
-    LaunchedEffect(active, seconds) {
+    LaunchedEffect(active, seconds, alerts) {
         if (active && seconds > 0) {
             delay(1000)
             seconds = (seconds - 1).coerceAtLeast(0)
         } else if (active && seconds == 0) {
             active = false
             if (!onRest) done++
+            if (alerts && (Build.VERSION.SDK_INT < 33 || context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)) {
+                val manager = context.getSystemService(NotificationManager::class.java)
+                val channelId = "study_focus_periods"
+                if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(NotificationChannel(channelId, "تنبيهات جلسة التركيز", NotificationManager.IMPORTANCE_DEFAULT))
+                val openApp = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+                val notification = Notification.Builder(context, channelId)
+                    .setSmallIcon(android.R.drawable.ic_dialog_info)
+                    .setContentTitle(if (onRest) "انتهت الراحة" else "انتهت فترة الدراسة")
+                    .setContentText("ارجع إلى التطبيق لاختيار الخطوة التالية.")
+                    .setContentIntent(openApp)
+                    .setAutoCancel(true)
+                    .build()
+                manager.notify(4102, notification)
+            }
             periodFinished = true
         }
     }
@@ -152,6 +173,9 @@ private fun FocusScreen(panel: Color, fg: Color, click: () -> Unit) {
                 OutlinedButton(onClick = { click(); active = false; onRest = false; periodFinished = false; seconds = study * 60; done = 0 }, modifier = Modifier.weight(1f)) { Text("إعادة") }
             }
             OutlinedButton(onClick = { click(); config = true }, modifier = Modifier.fillMaxWidth()) { Text("إعداد الجلسة") }
+            if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                OutlinedButton(onClick = { click(); notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS) }, modifier = Modifier.fillMaxWidth()) { Text("السماح بتنبيهات انتهاء الفترة") }
+            }
             Text("الحظر يعتمد على خدمة إمكانية الوصول وقد يتوقف إذا عُطّلت من إعدادات Android.", color = Gold, fontSize = 11.sp)
         }
     }
