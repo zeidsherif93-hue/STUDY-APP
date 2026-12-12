@@ -13,6 +13,9 @@ Android study companion built with Kotlin and Jetpack Compose.
 - Last selected PDF URI and study preferences are saved for reopening.
 - Persistent theme, sound-toggle, and alert-toggle preferences.
 - A local written-response area for PDF lessons; typed answers can be saved on-device.
+- Basic adaptive practice: difficulty changes the number of answer choices, and the next level adjusts based on the previous quiz score. Simple Arabic commands can change difficulty and question counts.
+- Daily focus-minute totals stored on-device.
+- JVM unit tests for paragraph splitting and practice-question invariants; CI runs tests before assembling the APK.
 - User-selected allowed apps, persisted locally, with an AccessibilityService-based interruption screen for apps outside the allowlist.
 - Local PDF text extraction using PDFBox-Android.
 - Basic text segmentation and simple cloze-style multiple-choice practice generated from extracted PDF text.
@@ -22,7 +25,7 @@ Android study companion built with Kotlin and Jetpack Compose.
 ## Important limitations
 - The focus guard depends on the user explicitly enabling Android Accessibility access. It is not tamper-proof and can be disabled in system settings. The service listens for app-window changes and does not read screen contents. Some system screens and launchers remain accessible by design.
 - PDF extraction works only when the PDF contains extractable text. Scanned/image-only PDFs need OCR, which is not implemented.
-- The current question generator is a lightweight local cloze exercise generator, not an AI model. It does not guarantee pedagogically valid distractors or curriculum coverage. Grade and term selectors do not validate that a selected PDF matches a curriculum.
+- The current question generator is a lightweight local cloze exercise generator, not an AI model. Difficulty adapts only the number of answer choices and uses the last quiz score; it is not a full adaptive tutor. It does not guarantee pedagogically valid distractors or curriculum coverage. Grade and term selectors do not validate that a selected PDF matches a curriculum.
 - Essay handwriting/photo assessment and OCR are not implemented. The written-response area only saves typed answers locally and does not grade them.
 - There is no connected AI backend or adaptive AI tutor. Grade/term selection is organizational; the current local question generator does not understand the curriculum.
 - The onboarding guidance is brief first-entry text, not a full animated tour.
