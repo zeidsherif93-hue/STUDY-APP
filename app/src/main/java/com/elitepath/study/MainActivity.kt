@@ -134,7 +134,7 @@ private fun StudyApp() {
                     }
                 }
                 when (page) {
-                    0 -> FocusScreen(panel, fg, alerts, ::playClick)
+                    0 -> FocusScreen(panel, fg, alerts, ringtoneUri, ::playClick)
                     1 -> PdfScreen(panel, fg, ::playClick)
                     else -> SettingsScreen(panel, fg, dark, { playClick(); dark = it }, sound, { playClick(); sound = it }, alerts, { playClick(); alerts = it }, ringtoneUri, { playClick(); ringtonePicker.launch(arrayOf("audio/*")) })
                 }
@@ -184,7 +184,7 @@ private fun StudyApp() {
 }
 
 @Composable
-private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, click: () -> Unit) {
+private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, ringtoneUri: String?, click: () -> Unit) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("study_focus", 0) }
     var allowedApps by remember { mutableStateOf(prefs.getStringSet("allowed_apps", emptySet())?.toSet() ?: emptySet()) }
