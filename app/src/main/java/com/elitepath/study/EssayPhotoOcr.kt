@@ -31,7 +31,7 @@ object EssayPhotoOcr {
             }
             api.setImage(bitmap)
             val text = api.getUTF8Text().orEmpty().trim()
-            val confidence = api.getMeanConfidence()
+            val confidence = api.meanConfidence()
             return LocalOcrResult(text, confidence)
         } finally {
             api.recycle()
