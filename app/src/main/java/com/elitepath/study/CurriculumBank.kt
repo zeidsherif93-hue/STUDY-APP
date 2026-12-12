@@ -1,15 +1,26 @@
 package com.elitepath.study
 
+import android.graphics.Bitmap
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 enum class BankQuestionType { MCQ, ESSAY }
 data class BankQuestion(
@@ -87,6 +98,21 @@ fun SmartStudyScreen(panel:Color,fg:Color,click:()->Unit,grade:String,system:Str
     var selected by remember { mutableIntStateOf(-1) }
     var answer by remember { mutableStateOf("") }
     var setup by remember { mutableStateOf(grade.isBlank()) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var answerPhoto by remember { mutableStateOf<Bitmap?>(null) }
+    var photoBusy by remember { mutableStateOf(false) }
+    var photoMessage by remember { mutableStateOf<String?>(null) }
+    val answerPhotoPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri != null) {
+            scope.launch {
+                photoBusy = true
+                answerPhoto = withContext(Dispatchers.IO) { runCatching { EssayPhotoLoader.decode(context, uri) }.getOrNull() }
+                photoMessage = if (answerPhoto == null) "تعذر قراءة الصورة؛ جرّب صورة أوضح." else "تم تحميل صورة الحل. يمكنك استخراج النص ومراجعته."
+                photoBusy = false
+            }
+        }
+    }
     var gradeMenu by remember { mutableStateOf(false) }
     var systemMenu by remember { mutableStateOf(false) }
     var trackMenu by remember { mutableStateOf(false) }
@@ -124,6 +150,22 @@ fun SmartStudyScreen(panel:Color,fg:Color,click:()->Unit,grade:String,system:Str
                         if(selected>=0){Text(if(selected==q.correctIndex)"إجابة صحيحة" else "الإجابة الصحيحة: "+q.options[q.correctIndex],color=if(selected==q.correctIndex)Color(0xFF55D6C2) else Color(0xFFFFC76A),fontWeight=FontWeight.Bold);Text(q.explanation,color=fg,fontSize=13.sp)}
                     } else {
                         OutlinedTextField(value=answer,onValueChange={answer=it},modifier=Modifier.fillMaxWidth().heightIn(min=120.dp),label={Text("اكتب إجابتك")})
+                        OutlinedButton(onClick={answerPhotoPicker.launch(arrayOf("image/*"))},modifier=Modifier.fillMaxWidth(),enabled=!photoBusy){Text("رفع صورة الحل من المعرض")}
+                        if(photoBusy) CircularProgressIndicator()
+                        answerPhoto?.let { bitmap ->
+                            Image(bitmap=bitmap.asImageBitmap(),contentDescription="صورة إجابة الطالب",modifier=Modifier.fillMaxWidth().heightIn(max=280.dp),contentScale=ContentScale.Fit)
+                            OutlinedButton(onClick={
+                                scope.launch {
+                                    photoBusy=true
+                                    try {
+                                        val recognized=withContext(Dispatchers.IO){EssayPhotoOcr.recognizeArabic(context,bitmap)}
+                                        if(recognized.text.isNotBlank()){answer=recognized.text;photoMessage="تم استخراج النص بنسبة وضوح تقريبية "+recognized.confidence+"%. راجعه وصحح أي أخطاء."}else photoMessage="لم نستطع قراءة النص بوضوح. اكتب إجابتك يدويًا أو جرّب صورة أوضح."
+                                    } catch(e:Exception){photoMessage=e.message ?: "تعذر استخراج النص من الصورة."}
+                                    finally{photoBusy=false}
+                                }
+                            },modifier=Modifier.fillMaxWidth(),enabled=!photoBusy){Text("استخراج النص من الصورة")}
+                        }
+                        photoMessage?.let { Text(it,color=Color(0xFFFFC76A),fontSize=12.sp) }
                         if(answer.isNotBlank()){val result=EssayAnswerEvaluator.evaluate(q.modelAnswer+" "+q.acceptedMethods.joinToString(" "),answer);Text("مؤشر تغطية أولي: "+result.coveragePercent+"% — ليس درجة امتحان رسمية.",color=Color(0xFFFFC76A),fontSize=12.sp);Text("نموذج الإجابة: "+q.modelAnswer,color=fg,fontSize=13.sp);Text("طرق وأفكار بديلة: "+q.acceptedMethods.joinToString(" • "),color=fg,fontSize=12.sp);Text("عناصر التقييم: "+q.rubric.joinToString(" • "),color=fg,fontSize=12.sp)}
                     }
                     Text("المصدر: "+q.sourceLabel+" • "+q.sourceYear,color=fg.copy(alpha=.65f),fontSize=11.sp)
@@ -136,7 +178,7 @@ fun SmartStudyScreen(panel:Color,fg:Color,click:()->Unit,grade:String,system:Str
     if(setup) AlertDialog(onDismissRequest={if(grade.isNotBlank())setup=false},containerColor=panel,title={Text("إعداد المرحلة الدراسية",color=fg)},text={
         Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
             Text("السنة الدراسية",color=fg)
-            Box { OutlinedButton(onClick={gradeMenu=true},modifier=Modifier.fillMaxWidth()){Text(grade.ifBlank{"اختر السنة"})};DropdownMenu(expanded=gradeMenu,onDismissRequest={gradeMenu=false}){CurriculumCatalog.grades.forEach{DropdownMenuItem(text={Text(it)},onClick={onAcademicChange(it,system,track);gradeMenu=false})}} }
+            Box { OutlinedButton(onClick={gradeMenu=true},modifier=Modifier.fillMaxWidth()){Text(grade.ifBlank{"اختر السنة"})};DropdownMenu(expanded=gradeMenu,onDismissRequest={gradeMenu=false}){CurriculumCatalog.grades.forEach{DropdownMenuItem(text={Text(it)},onClick={onAcademicChange(it,system,CurriculumCatalog.tracks(system,it).first());gradeMenu=false})}} }
             Text("النظام التعليمي",color=fg)
             Box { OutlinedButton(onClick={systemMenu=true},modifier=Modifier.fillMaxWidth()){Text(system)};DropdownMenu(expanded=systemMenu,onDismissRequest={systemMenu=false}){CurriculumCatalog.systems.forEach{DropdownMenuItem(text={Text(it)},onClick={onAcademicChange(grade,it,CurriculumCatalog.tracks(it,grade).first());systemMenu=false})}} }
             val tracks=CurriculumCatalog.tracks(system,grade)
