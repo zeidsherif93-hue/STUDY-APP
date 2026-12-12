@@ -11,6 +11,7 @@ val releaseKeyAlias = System.getenv("RELEASE_KEY_ALIAS")
 val releaseKeyPassword = System.getenv("RELEASE_KEY_PASSWORD")
 val hasReleaseSigning = listOf(releaseStoreFile, releaseStorePassword, releaseKeyAlias, releaseKeyPassword).all { !it.isNullOrBlank() }
 
+// Release 0.9.3 includes scheduled focus-end alerts and custom notification sound.
 android {
     signingConfigs {
         create("release") {
