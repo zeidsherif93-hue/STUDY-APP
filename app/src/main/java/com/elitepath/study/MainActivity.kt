@@ -2,7 +2,6 @@ package com.elitepath.study
 
 import android.net.Uri
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.content.Intent
 import android.content.ComponentName
 import android.content.pm.PackageManager
