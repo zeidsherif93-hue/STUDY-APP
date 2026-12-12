@@ -27,7 +27,7 @@ Android study companion built with Kotlin and Jetpack Compose.
 - Curriculum catalog includes primary, preparatory, and secondary grades, general education, Egyptian Baccalaureate tracks, Azhar, and technical education subject maps.
 - Question-bank model supports multiple-choice answer keys, explanations, essay model answers, alternative solution approaches, marking rubrics, and source/year labels.
 - Students can submit a handwritten answer photo from the gallery; the existing on-device Arabic OCR extracts text for review before the preliminary essay coverage indicator.
-- Current starter content is deliberately labelled as original practice. It is not presented as official past-paper material. The target bank size is 70 MCQ + 30 essay questions per subject; the current starter dataset is only a small initial sample and does not yet meet that target.
+- Current starter content is deliberately labelled as original practice. It is not presented as official past-paper material. The initial target is 50 MCQ + 20 essay questions per subject and grade. Common subjects are intended to share one bank across streams; stream-specific subjects have separate banks. The current starter dataset is only a small initial sample and does not yet meet that target.
 
 ## Important limitations
 - The focus guard depends on the user explicitly enabling Android Accessibility access. It is not tamper-proof and can be disabled in system settings. The service listens for app-window changes and does not read screen contents. Some system screens and launchers remain accessible by design.
@@ -47,7 +47,7 @@ Open with Android Studio or run:
 gradle assembleDebug
 ```
 
-Application version: `0.9.6` (versionCode 15)
+Application version: `0.9.7` (versionCode 16)
 Application ID: `com.elitepath.study`
 Minimum Android: API 26
 Target Android: API 35
