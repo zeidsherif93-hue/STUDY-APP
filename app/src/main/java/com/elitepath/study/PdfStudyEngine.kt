@@ -54,6 +54,8 @@ object PdfStudyEngine {
         }.filter { it.lowercase() !in stopWords }.distinct()
         if (sentences.isEmpty() || allWords.size < 4) return emptyList()
 
+        val desiredOptionCount = optionCount.coerceIn(2, 5)
+        val distractorCount = desiredOptionCount - 1
         val generated = mutableListOf<StudyQuestion>()
         val usedAnswers = mutableSetOf<String>()
         sentences.shuffled().forEach { sentence ->
@@ -68,9 +70,9 @@ object PdfStudyEngine {
                 .filter { kotlin.math.abs(it.length - answer.length) <= 4 }
                 .distinct()
                 .shuffled()
-                .take((optionCount - 1).coerceIn(2, 4))
+                .take(distractorCount)
                 .toList()
-            if (distractors.size < (optionCount - 1).coerceIn(2, 4)) return@forEach
+            if (distractors.size < distractorCount) return@forEach
 
             val masked = sentence.replaceRange(target.range, "ــــــــــــ")
             val choices = (distractors + answer).shuffled()
