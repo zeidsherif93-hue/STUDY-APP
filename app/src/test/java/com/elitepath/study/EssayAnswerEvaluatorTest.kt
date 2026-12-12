@@ -26,6 +26,15 @@ class EssayAnswerEvaluatorTest {
     }
 
     @Test
+    fun normalizesHamzaVariantsAndTatweel() {
+        val result = EssayAnswerEvaluator.evaluate(
+            "مسؤولية الطالب عن تهيئة البيئة",
+            "مسئوليه الطالب عن تهيئة البيئة"
+        )
+        assertTrue(result.matchedTerms >= 3)
+    }
+
+    @Test
     fun blankAnswerReturnsZeroCoverage() {
         val result = EssayAnswerEvaluator.evaluate("الخلية وحدة البناء والوظيفة", "")
         assertEquals(0, result.coveragePercent)
