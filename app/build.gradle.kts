@@ -1,3 +1,5 @@
+import java.net.URL
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -65,7 +67,7 @@ val ensureArabicOcrModel by tasks.registering {
         val output = modelFile.asFile
         if (!output.exists() || output.length() < 1_200_000L) {
             output.parentFile.mkdirs()
-            java.net.URL("https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/main/ara.traineddata").openStream().use { input ->
+            URL("https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/main/ara.traineddata").openStream().use { input ->
                 output.outputStream().use { target -> input.copyTo(target) }
             }
         }
