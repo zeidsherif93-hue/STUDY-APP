@@ -64,16 +64,16 @@ class PdfStudyEngineTest {
 
     @Test
     fun normalizeExtractedTextJoinsWrappedLinesAndKeepsParagraphs() {
-        val source = "First line-\\ncontinues\\nnext paragraph\\n\\nSecond   paragraph\\r\\nend"
+        val source = "First line-\ncontinues\nnext paragraph\n\nSecond   paragraph\r\nend"
         assertEquals(
-            "First linecontinues next paragraph\\n\\nSecond paragraph end",
+            "First linecontinues next paragraph\n\nSecond paragraph end",
             PdfStudyEngine.normalizeExtractedText(source)
         )
     }
 
     @Test
     fun normalizeExtractedTextCollapsesExcessBlankLines() {
-        val source = "Alpha\\n\\n\\n\\nBeta"
-        assertEquals("Alpha\\n\\nBeta", PdfStudyEngine.normalizeExtractedText(source))
+        val source = "Alpha\n\n\n\nBeta"
+        assertEquals("Alpha\n\nBeta", PdfStudyEngine.normalizeExtractedText(source))
     }
 }
