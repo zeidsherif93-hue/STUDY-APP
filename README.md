@@ -23,14 +23,18 @@ Android study companion built with Kotlin and Jetpack Compose.
 - Local PDF text extraction using PDFBox-Android.
 - PDF text extraction normalizes wrapped lines, removes common line-break hyphenation, preserves paragraph breaks, and segments content into bounded lesson groups even when PDFs provide no blank paragraph breaks; simple cloze-style multiple-choice practice is generated from the extracted text.
 - Answer feedback and a source-text explanation after each practice question.
-- Grade selector covering primary, preparatory, and secondary levels.
+- Smart Study now opens a curriculum-first question bank: first-entry grade selection, saved education system and track, and later changes from Settings.
+- Curriculum catalog includes primary, preparatory, and secondary grades, general education, Egyptian Baccalaureate tracks, Azhar, and technical education subject maps.
+- Question-bank model supports multiple-choice answer keys, explanations, essay model answers, alternative solution approaches, marking rubrics, and source/year labels.
+- Students can submit a handwritten answer photo from the gallery; the existing on-device Arabic OCR extracts text for review before the preliminary essay coverage indicator.
+- Current starter content is deliberately labelled as original practice. It is not presented as official past-paper material. The target bank size is 70 MCQ + 30 essay questions per subject; the current starter dataset is only a small initial sample and does not yet meet that target.
 
 ## Important limitations
 - The focus guard depends on the user explicitly enabling Android Accessibility access. It is not tamper-proof and can be disabled in system settings. The service listens for app-window changes and does not read screen contents. Some system screens and launchers remain accessible by design.
 - PDF extraction works only when the PDF contains extractable text. Scanned/image-only PDFs need OCR, which is not implemented.
-- The current question generator is a lightweight local cloze exercise generator, not an AI model. Difficulty adapts only the number of answer choices and uses the last quiz score; it is not a full adaptive tutor. It does not guarantee pedagogically valid distractors or curriculum coverage. Grade and term selectors do not validate that a selected PDF matches a curriculum.
+- The legacy PDF question generator remains in source but is no longer the entry screen for Smart Study. The new curriculum bank is currently a foundation with a small starter sample, not a completed 100-question-per-subject library. Difficulty adapts only the number of answer choices and uses the last quiz score; it is not a full adaptive tutor. It does not guarantee pedagogically valid distractors or curriculum coverage. Grade and term selectors do not validate that a selected PDF matches a curriculum.
 - The OCR model is optimized for general Arabic text, not guaranteed handwriting recognition. It may misread handwritten answers; students must review/edit extracted text. The essay score is a keyword-coverage indicator against the student-provided model answer, not semantic understanding or an official exam mark.
-- No hosted AI service, paid API, or account activation is required. The Android app has no INTERNET permission; PDF processing, MCQ checking, essay comparison, and OCR operate locally. Grade/term selection is organizational; the local question generator does not understand the curriculum.
+- No hosted AI service, paid API, or account activation is required. The Android app has no INTERNET permission; local OCR and the current starter-bank checks operate on-device. The curriculum catalog is an initial map and requires ongoing verification against each official annual curriculum.
 - A branded first-launch welcome screen and first-entry guidance for each main section are included; this is not a full animated tour.
 - Notification delivery and sound still depend on Android notification permission, notification-channel settings, device sound mode, and OEM battery policies. The alarm uses Android's idle-compatible inexact scheduling rather than privileged exact-alarm access.
 - No production signing key is stored in this repository. CI uses a private keystore only when all four GitHub Actions secrets are configured (`RELEASE_KEYSTORE_BASE64`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`); otherwise the release variant is signed with the CI debug certificate for personal testing.
@@ -43,7 +47,7 @@ Open with Android Studio or run:
 gradle assembleDebug
 ```
 
-Application version: `0.9.3` (versionCode 12)
+Application version: `0.9.6` (versionCode 15)
 Application ID: `com.elitepath.study`
 Minimum Android: API 26
 Target Android: API 35
