@@ -30,7 +30,7 @@ object PdfStudyEngine {
         .replace("\r\n", "\n")
         .replace('\r', '\n')
         .replace(Regex("(?<=[A-Za-z])-\n(?=[A-Za-z])"), "")
-        .replace(Regex("[\t\u000B\f]+"), " ")
+        .replace(Regex("[\t\f]+"), " ")
         .replace(Regex(" *\n *"), "\n")
         .replace(Regex("(?<!\n)\n(?!\n)"), " ")
         .replace(Regex(" {2,}"), " ")
