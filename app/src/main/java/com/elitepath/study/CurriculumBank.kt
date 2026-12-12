@@ -162,6 +162,12 @@ fun SmartStudyScreen(panel:Color,fg:Color,click:()->Unit,grade:String,system:Str
     var trackMenu by remember { mutableStateOf(false) }
     val subjects=remember(grade,system,track){CurriculumCatalog.subjects(grade,system,track)}
     val bank=remember(grade,system,track,subject){StarterQuestionBank.forSubject(grade,system,track,subject)}
+    val progressPrefs = remember { context.getSharedPreferences("study_bank_progress", 0) }
+    val progressKey = remember(grade, system, track, subject) {
+        "progress_" + listOf(grade, system, track, subject).joinToString("_") { it.replace(Regex("[^\\p{L}\\p{N}]"), "_") }
+    }
+    var answeredCount by remember(progressKey) { mutableIntStateOf(progressPrefs.getInt(progressKey + "_answered", 0)) }
+    var correctCount by remember(progressKey) { mutableIntStateOf(progressPrefs.getInt(progressKey + "_correct", 0)) }
     val shown=when(filter){"اختيار من متعدد"->bank.filter{it.type==BankQuestionType.MCQ};"مقالي"->bank.filter{it.type==BankQuestionType.ESSAY};else->bank}
     Card(colors=CardDefaults.cardColors(containerColor=panel),shape=RoundedCornerShape(26.dp),elevation=CardDefaults.cardElevation(defaultElevation=4.dp)) {
         Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
@@ -196,6 +202,13 @@ fun SmartStudyScreen(panel:Color,fg:Color,click:()->Unit,grade:String,system:Str
             }
             if(subject.isNotBlank()) {
                 Text(subject+" • "+bank.count { it.type==BankQuestionType.MCQ }+"/"+StarterQuestionBank.TARGET_MCQ+" اختيار من متعدد، "+bank.count { it.type==BankQuestionType.ESSAY }+"/"+StarterQuestionBank.TARGET_ESSAY+" مقالي",color=Color(0xFFFFC76A),fontWeight=FontWeight.Bold)
+                Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF173B4A).copy(alpha=.72f)),shape=RoundedCornerShape(14.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                        Text("تقدمك المحفوظ في المادة",color=Color.White,fontWeight=FontWeight.Bold,fontSize=13.sp)
+                        Text("أسئلة اختيار من متعدد تمت الإجابة عنها: $answeredCount • الصحيحة: $correctCount",color=Color.White,fontSize=12.sp)
+                        LinearProgressIndicator(progress={if(bank.count { it.type==BankQuestionType.MCQ }==0) 0f else (answeredCount.toFloat()/bank.count { it.type==BankQuestionType.MCQ }).coerceIn(0f,1f)},modifier=Modifier.fillMaxWidth(),color=Color(0xFF55D6C2))
+                    }
+                }
                 Row(horizontalArrangement=Arrangement.spacedBy(5.dp)) { listOf("الكل","اختيار من متعدد","مقالي").forEach { FilterChip(selected=filter==it,onClick={filter=it;active=null},label={Text(it)}) } }
                 if(active==null) {
                     if(shown.isEmpty()) Text("بنك هذه المادة قيد الإعداد والمراجعة. لن نعرض أسئلة غير موثقة أو إجابات تخمينية.",color=Color(0xFFFFC76A),fontSize=13.sp)
@@ -204,7 +217,19 @@ fun SmartStudyScreen(panel:Color,fg:Color,click:()->Unit,grade:String,system:Str
                     val q=active!!
                     Text(q.prompt,color=fg,fontSize=17.sp,fontWeight=FontWeight.SemiBold)
                     if(q.type==BankQuestionType.MCQ) {
-                        q.options.forEachIndexed { i,opt -> Row(verticalAlignment=Alignment.CenterVertically){RadioButton(selected==i,onClick={selected=i});Text(opt,color=fg)} }
+                        q.options.forEachIndexed { i,opt -> Row(verticalAlignment=Alignment.CenterVertically){RadioButton(selected==i,onClick={
+                            if(selected==-1) {
+                                selected=i
+                                val answeredKey = progressKey + "_q_" + q.id
+                                if(!progressPrefs.getBoolean(answeredKey,false)) {
+                                    answeredCount += 1
+                                    if(i==q.correctIndex) correctCount += 1
+                                    progressPrefs.edit().putBoolean(answeredKey,true)
+                                        .putInt(progressKey+"_answered",answeredCount)
+                                        .putInt(progressKey+"_correct",correctCount).apply()
+                                }
+                            }
+                        },enabled=selected==-1);Text(opt,color=fg)} }
                         if(selected>=0){Text(if(selected==q.correctIndex)"إجابة صحيحة" else "الإجابة الصحيحة: "+q.options[q.correctIndex],color=if(selected==q.correctIndex)Color(0xFF55D6C2) else Color(0xFFFFC76A),fontWeight=FontWeight.Bold);Text(q.explanation,color=fg,fontSize=13.sp)}
                     } else {
                         OutlinedTextField(value=answer,onValueChange={answer=it},modifier=Modifier.fillMaxWidth().heightIn(min=120.dp),label={Text("اكتب إجابتك")})
