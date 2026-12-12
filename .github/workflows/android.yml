@@ -22,6 +22,11 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
+      - name: Download offline Arabic OCR model
+        run: |
+          mkdir -p app/src/main/assets/tessdata
+          curl --fail --location --retry 3 https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/main/script/Arabic.traineddata -o app/src/main/assets/tessdata/ara.traineddata
+          test $(stat -c%s app/src/main/assets/tessdata/ara.traineddata) -gt 1000000
       - name: Build debug APK, self-use release APK, and tests
         run: gradle testDebugUnitTest assembleDebug assembleRelease
       - name: Verify APK signatures
