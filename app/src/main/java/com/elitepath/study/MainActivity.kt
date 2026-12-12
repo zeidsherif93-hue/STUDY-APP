@@ -51,6 +51,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 
 private val Ink = Color(0xFF101522)
 private val Panel = Color(0xFF1B2435)
@@ -427,6 +431,7 @@ private fun PdfScreen(panel: Color, fg: Color, click: () -> Unit) {
             documentPrefs.edit().putString("last_pdf_uri", uri.toString()).apply()
         }
     }
+    AiTutorCard(panel, fg, lessons.getOrNull(lessonIndex).orEmpty(), grade, term)
     Card(colors = CardDefaults.cardColors(containerColor = panel), shape = RoundedCornerShape(24.dp)) {
         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("مكتبة الكتب", color = fg, fontSize = 21.sp, fontWeight = FontWeight.Bold)
@@ -650,6 +655,109 @@ private fun PdfScreen(panel: Color, fg: Color, click: () -> Unit) {
                     }, modifier = Modifier.fillMaxWidth()) { Text(if (questionIndex == questions.lastIndex) "إنهاء التدريب" else "السؤال التالي") }
                 }
             }
+        }
+    }
+}
+
+
+private data class TutorMessage(val role: String, val content: String)
+
+private suspend fun askStudyTutor(message: String, context: String, grade: String, term: String, history: List<TutorMessage>): String =
+    withContext(Dispatchers.IO) {
+        val connection = URL("https://study-space-ai-zeidsherif93-1566.vercel.app/api/chat").openConnection() as HttpURLConnection
+        try {
+            connection.requestMethod = "POST"
+            connection.connectTimeout = 12000
+            connection.readTimeout = 30000
+            connection.doOutput = true
+            connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            val payload = JSONObject().apply {
+                put("message", message)
+                put("context", (if (context.isNotBlank()) "الصف: $grade، $term\n" else "") + context)
+                put("history", JSONArray().apply {
+                    history.takeLast(8).forEach { item ->
+                        put(JSONObject().put("role", item.role).put("content", item.content.take(2000)))
+                    }
+                })
+            }
+            connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val raw = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            val result = JSONObject(raw.ifBlank { "{}" })
+            if (status !in 200..299) throw IllegalStateException(result.optString("error", "تعذر الاتصال بالمساعد الذكي."))
+            result.optString("answer").takeIf { it.isNotBlank() }
+                ?: throw IllegalStateException("وصل رد فارغ من المساعد.")
+        } finally { connection.disconnect() }
+    }
+
+@Composable
+private fun AiTutorCard(panel: Color, fg: Color, lessonContext: String, grade: String, term: String) {
+    val scope = rememberCoroutineScope()
+    var draft by remember { mutableStateOf("") }
+    var messages by remember { mutableStateOf(listOf(TutorMessage("assistant", "أهلًا! أنا مساعدك الذكي. اسألني عن أي درس أو مسألة، وسأشرح لك خطوة بخطوة."))) }
+    var sending by remember { mutableStateOf(false) }
+    var failure by remember { mutableStateOf<String?>(null) }
+    Card(colors = CardDefaults.cardColors(containerColor = panel), shape = RoundedCornerShape(24.dp)) {
+        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = Cyan)
+                Spacer(Modifier.width(8.dp))
+                Text("المعلّم الذكي AI", color = fg, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            }
+            Text(if (lessonContext.isNotBlank()) "المساعد يقدر يشرح من الوحدة المحددة في ملفك." else "اسأل عن أي مادة أو مفهوم، أو اختر PDF لربط الشرح بمحتواه.", color = fg, fontSize = 13.sp)
+            Column(Modifier.fillMaxWidth().heightIn(max = 340.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                messages.takeLast(12).forEach { item ->
+                    Surface(
+                        color = if (item.role == "assistant") fg.copy(alpha = 0.07f) else Cyan.copy(alpha = 0.13f),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Text(item.content, color = fg, modifier = Modifier.fillMaxWidth().padding(12.dp), fontSize = 14.sp)
+                    }
+                }
+            }
+            OutlinedTextField(
+                value = draft,
+                onValueChange = { draft = it.take(4000); failure = null },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("اكتب سؤالك للمعلّم الذكي") },
+                placeholder = { Text("اشرح لي الفكرة دي بمثال...") },
+                minLines = 2,
+                maxLines = 4,
+                enabled = !sending
+            )
+            failure?.let { Text(it, color = Gold, fontSize = 12.sp) }
+            Button(
+                onClick = {
+                    val question = draft.trim()
+                    if (question.isNotEmpty() && !sending) {
+                        draft = ""
+                        sending = true
+                        failure = null
+                        val prior = messages.takeLast(8)
+                        messages = messages + TutorMessage("user", question)
+                        scope.launch {
+                            try {
+                                val answer = askStudyTutor(question, lessonContext, grade, term, prior)
+                                messages = messages + TutorMessage("assistant", answer)
+                            } catch (e: Exception) {
+                                failure = e.message ?: "حدث خطأ غير متوقع."
+                                messages = messages.dropLast(1)
+                                draft = question
+                            } finally { sending = false }
+                        }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !sending && draft.isNotBlank()
+            ) {
+                if (sending) {
+                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Text("المعلّم يفكر...")
+                } else Text("اسأل المعلّم الذكي")
+            }
+            Text("يحتاج اتصالًا بالإنترنت. قد تُرسل رسالة السؤال ومقتطف الدرس إلى خدمة الذكاء الاصطناعي لمعالجتهما.", color = Gold, fontSize = 11.sp)
         }
     }
 }
