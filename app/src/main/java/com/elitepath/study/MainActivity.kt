@@ -316,6 +316,12 @@ private fun PdfScreen(panel: Color, fg: Color, click: () -> Unit) {
     var pdfText by remember { mutableStateOf("") }
     var lessons by remember { mutableStateOf<List<String>>(emptyList()) }
     var lessonIndex by remember { mutableIntStateOf(0) }
+    val progressKey = remember(pdf?.toString(), lessonIndex) {
+        "quiz_progress_" + (pdf?.toString()?.hashCode() ?: 0) + "_" + lessonIndex
+    }
+    var quizAttempts by remember(progressKey) { mutableIntStateOf(documentPrefs.getInt(progressKey + "_attempts", 0)) }
+    var lastQuizScore by remember(progressKey) { mutableIntStateOf(documentPrefs.getInt(progressKey + "_last", -1)) }
+    var bestQuizScore by remember(progressKey) { mutableIntStateOf(documentPrefs.getInt(progressKey + "_best", 0)) }
     var mcq by remember { mutableIntStateOf(documentPrefs.getInt("mcq_count", 10)) }
     var essay by remember { mutableIntStateOf(documentPrefs.getInt("essay_count", 2)) }
     var difficulty by remember { mutableIntStateOf(documentPrefs.getInt("difficulty", 2)) }
@@ -355,6 +361,9 @@ private fun PdfScreen(panel: Color, fg: Color, click: () -> Unit) {
         val key = (pdf?.toString() ?: "none") + "_" + lessonIndex
         essayDraft = essayPrefs.getString(key, "") ?: ""
         savedEssay = essayDraft
+        pdf?.let { uri ->
+            documentPrefs.edit().putInt("last_lesson_index_" + uri.toString().hashCode(), lessonIndex).apply()
+        }
     }
     LaunchedEffect(pdf?.toString()) {
         val uri = pdf ?: return@LaunchedEffect
@@ -364,7 +373,8 @@ private fun PdfScreen(panel: Color, fg: Color, click: () -> Unit) {
             runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
             pdfText = PdfStudyEngine.extractText(context, uri)
             lessons = PdfStudyEngine.splitIntoLessons(pdfText)
-            lessonIndex = 0
+            lessonIndex = documentPrefs.getInt("last_lesson_index_" + uri.toString().hashCode(), 0)
+                .coerceIn(0, (lessons.size - 1).coerceAtLeast(0))
             questions = emptyList()
             quizStarted = false
             if (pdfText.isBlank()) error = "الملف لا يحتوي على نص قابل للاستخراج. قد يكون PDF عبارة عن صور ممسوحة ضوئيًا."
@@ -408,6 +418,9 @@ private fun PdfScreen(panel: Color, fg: Color, click: () -> Unit) {
             error?.let { Text(it, color = Gold) }
             if (pdfText.isNotBlank()) {
                 Text("تم استخراج ${pdfText.length} حرفًا • ${lessons.size} وحدة نصية", color = Cyan, fontWeight = FontWeight.Bold)
+                if (quizAttempts > 0) {
+                    Text("تقدم الوحدة: $quizAttempts محاولة • آخر نتيجة $lastQuizScore% • أفضل نتيجة $bestQuizScore%", color = Cyan, fontSize = 13.sp)
+                }
                 HorizontalDivider()
                 Text("الصف الدراسي", color = fg)
                 Box {
@@ -536,8 +549,17 @@ private fun PdfScreen(panel: Color, fg: Color, click: () -> Unit) {
                         } else {
                             quizStarted = false
                             val rate = if (questions.isEmpty()) 0 else correctCount * 100 / questions.size
-                            if (rate >= 80) difficulty = (difficulty + 1).coerceAtMost(3) else if (rate <= 50) difficulty = (difficulty - 1).coerceAtLeast(1)
-                            error = "انتهى التدريب: أجبت صحيحًا عن $correctCount من ${questions.size}. تم ضبط مستوى التدريب التالي بناءً على نتيجتك."
+                            val updatedProgress = StudyProgressTracker.record(QuizProgress(quizAttempts, lastQuizScore, bestQuizScore), rate)
+                            quizAttempts = updatedProgress.attempts
+                            lastQuizScore = updatedProgress.lastScore
+                            bestQuizScore = updatedProgress.bestScore
+                            documentPrefs.edit()
+                                .putInt(progressKey + "_attempts", quizAttempts)
+                                .putInt(progressKey + "_last", lastQuizScore)
+                                .putInt(progressKey + "_best", bestQuizScore)
+                                .apply()
+                            difficulty = StudyProgressTracker.nextDifficulty(difficulty, rate)
+                            error = "انتهى التدريب: أجبت صحيحًا عن $correctCount من ${questions.size} بنسبة $rate%. تم حفظ نتيجتك وضبط المستوى التالي."
                         }
                     }, modifier = Modifier.fillMaxWidth()) { Text(if (questionIndex == questions.lastIndex) "إنهاء التدريب" else "السؤال التالي") }
                 }
