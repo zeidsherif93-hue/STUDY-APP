@@ -216,7 +216,7 @@ fun SmartStudyScreen(panel:Color,fg:Color,click:()->Unit,grade:String,system:Str
                 Row(horizontalArrangement=Arrangement.spacedBy(5.dp)) { listOf("الكل","اختيار من متعدد","مقالي").forEach { FilterChip(selected=filter==it,onClick={filter=it;active=null},label={Text(it)}) } }
                 if(active==null) {
                     if(shown.isEmpty()) Text("بنك هذه المادة قيد الإعداد والمراجعة. لن نعرض أسئلة غير موثقة أو إجابات تخمينية.",color=Color(0xFFFFC76A),fontSize=13.sp)
-                    shown.forEach { q -> OutlinedButton(onClick={click();active=q;selected=-1;answer=progressPrefs.getString(progressKey + "_essay_" + q.id, "") ?: ""},modifier=Modifier.fillMaxWidth()) { Column(Modifier.fillMaxWidth(),horizontalAlignment=Alignment.Start) { Text(if(q.type==BankQuestionType.MCQ)"اختيار من متعدد" else "سؤال مقالي",fontWeight=FontWeight.Bold);Text(q.prompt,maxLines=2) } } }
+                    shown.forEach { q -> OutlinedButton(onClick={click();active=q;selected=-1;answer=progressPrefs.getString(progressKey + "_essay_" + q.id, "") ?: "";answerPhoto=null;photoMessage=null},modifier=Modifier.fillMaxWidth()) { Column(Modifier.fillMaxWidth(),horizontalAlignment=Alignment.Start) { Text(if(q.type==BankQuestionType.MCQ)"اختيار من متعدد" else "سؤال مقالي",fontWeight=FontWeight.Bold);Text(q.prompt,maxLines=2) } } }
                 } else {
                     val q=active!!
                     Text(q.prompt,color=fg,fontSize=17.sp,fontWeight=FontWeight.SemiBold)
@@ -268,7 +268,7 @@ fun SmartStudyScreen(panel:Color,fg:Color,click:()->Unit,grade:String,system:Str
                         }
                     }
                     Text("المصدر: "+q.sourceLabel+" • "+q.sourceYear,color=fg.copy(alpha=.65f),fontSize=11.sp)
-                    OutlinedButton(onClick={active=null;selected=-1;answer=""},modifier=Modifier.fillMaxWidth()){Text("العودة للأسئلة")}
+                    OutlinedButton(onClick={active=null;selected=-1;answer="";answerPhoto=null;photoMessage=null},modifier=Modifier.fillMaxWidth()){Text("العودة للأسئلة")}
                 }
                 Text("الهدف المبدئي لكل مادة: 50 اختيارًا + 20 مقاليًا. العدد المعروض هو ما أُضيف ورُوجع فعليًا، وقد يختلف حسب المادة والصف.",color=fg.copy(alpha=.65f),fontSize=11.sp)
             }
