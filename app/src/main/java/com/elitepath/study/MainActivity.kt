@@ -267,6 +267,8 @@ private fun PdfScreen(panel: Color, fg: Color, click: () -> Unit) {
     var lessonIndex by remember { mutableIntStateOf(0) }
     var mcq by remember { mutableIntStateOf(documentPrefs.getInt("mcq_count", 10)) }
     var essay by remember { mutableIntStateOf(documentPrefs.getInt("essay_count", 2)) }
+    var difficulty by remember { mutableIntStateOf(documentPrefs.getInt("difficulty", 2)) }
+    var studyCommand by remember { mutableStateOf("") }
     var grade by remember { mutableStateOf(documentPrefs.getString("grade", "الثالث الثانوي") ?: "الثالث الثانوي") }
     var term by remember { mutableStateOf(documentPrefs.getString("term", "الفصل الدراسي الأول") ?: "الفصل الدراسي الأول") }
     var gradeExpanded by remember { mutableStateOf(false) }
@@ -303,9 +305,9 @@ private fun PdfScreen(panel: Color, fg: Color, click: () -> Unit) {
             lessons = emptyList()
         } finally { busy = false }
     }
-    LaunchedEffect(mcq, essay, grade, term) {
+    LaunchedEffect(mcq, essay, grade, term, difficulty) {
         documentPrefs.edit().putInt("mcq_count", mcq).putInt("essay_count", essay)
-            .putString("grade", grade).putString("term", term).apply()
+            .putString("grade", grade).putString("term", term).putInt("difficulty", difficulty).apply()
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -349,6 +351,26 @@ private fun PdfScreen(panel: Color, fg: Color, click: () -> Unit) {
                     }
                     Text(lessons[lessonIndex].take(700), color = fg, fontSize = 13.sp)
                 }
+                Text("مستوى التدريب: " + listOf("سهل", "متوسط", "صعب")[(difficulty - 1).coerceIn(0, 2)], color = fg, fontWeight = FontWeight.Bold)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FilterChip(selected = difficulty == 1, onClick = { click(); difficulty = 1 }, label = { Text("سهل") })
+                    FilterChip(selected = difficulty == 2, onClick = { click(); difficulty = 2 }, label = { Text("متوسط") })
+                    FilterChip(selected = difficulty == 3, onClick = { click(); difficulty = 3 }, label = { Text("صعب") })
+                }
+                OutlinedTextField(value = studyCommand, onValueChange = { studyCommand = it }, modifier = Modifier.fillMaxWidth(), label = { Text("عدّل التدريب بكلماتك") }, placeholder = { Text("مثال: صعّب الأسئلة أو زوّد اختر") }, singleLine = true)
+                OutlinedButton(onClick = {
+                    click()
+                    val command = studyCommand.trim().lowercase()
+                    when {
+                        "صعب" in command -> difficulty = 3
+                        "سهل" in command -> difficulty = 1
+                        "متوسط" in command -> difficulty = 2
+                        ("زود" in command || "زوّد" in command || "كثر" in command) && ("اختر" in command || "اختيار" in command) -> mcq = (mcq + 5).coerceAtMost(30)
+                        ("قلل" in command || "قلّل" in command) && ("اختر" in command || "اختيار" in command) -> mcq = (mcq - 5).coerceAtLeast(1)
+                        ("زود" in command || "زوّد" in command) && "مقال" in command -> essay = (essay + 1).coerceAtMost(10)
+                    }
+                    studyCommand = ""
+                }, modifier = Modifier.fillMaxWidth()) { Text("تطبيق التعديل") }
                 Text("عدد أسئلة الاختيار من متعدد: $mcq", color = fg)
                 Slider(value = mcq.toFloat(), onValueChange = { mcq = it.toInt() }, valueRange = 1f..30f, steps = 28)
                 Text("عدد الأسئلة المقالية المطلوبة: $essay", color = fg)
@@ -356,7 +378,7 @@ private fun PdfScreen(panel: Color, fg: Color, click: () -> Unit) {
                 Button(
                     onClick = {
                         val source = lessons.getOrNull(lessonIndex)?.takeIf { it.length >= 80 } ?: pdfText
-                        questions = PdfStudyEngine.makePracticeQuestions(source, mcq)
+                        questions = PdfStudyEngine.makePracticeQuestions(source, mcq, difficulty + 2)
                         questionIndex = 0
                         selectedAnswer = -1
                         correctCount = 0
@@ -408,7 +430,9 @@ private fun PdfScreen(panel: Color, fg: Color, click: () -> Unit) {
                             selectedAnswer = -1
                         } else {
                             quizStarted = false
-                            error = "انتهى التدريب: أجبت صحيحًا عن $correctCount من ${questions.size}."
+                            val rate = if (questions.isEmpty()) 0 else correctCount * 100 / questions.size
+                            if (rate >= 80) difficulty = (difficulty + 1).coerceAtMost(3) else if (rate <= 50) difficulty = (difficulty - 1).coerceAtLeast(1)
+                            error = "انتهى التدريب: أجبت صحيحًا عن $correctCount من ${questions.size}. تم ضبط مستوى التدريب التالي بناءً على نتيجتك."
                         }
                     }, modifier = Modifier.fillMaxWidth()) { Text(if (questionIndex == questions.lastIndex) "إنهاء التدريب" else "السؤال التالي") }
                 }
