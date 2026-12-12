@@ -351,14 +351,19 @@ private fun PdfScreen(panel: Color, fg: Color, click: () -> Unit) {
     var quizStarted by remember { mutableStateOf(false) }
     var essayDraft by remember { mutableStateOf("") }
     var savedEssay by remember { mutableStateOf("") }
-    var essayPhoto by remember { mutableStateOf(documentPrefs.getString("essay_photo_uri", null)?.let { runCatching { Uri.parse(it) }.getOrNull() }) }
+    val essayPhotoKey = remember(pdf?.toString(), lessonIndex) {
+        "essay_photo_uri_" + (pdf?.toString()?.hashCode() ?: 0) + "_" + lessonIndex
+    }
+    var essayPhoto by remember(essayPhotoKey) {
+        mutableStateOf(documentPrefs.getString(essayPhotoKey, null)?.let { runCatching { Uri.parse(it) }.getOrNull() })
+    }
     var essayPhotoBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var photoLoading by remember { mutableStateOf(false) }
     val essayPhotoPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
             essayPhoto = uri
-            documentPrefs.edit().putString("essay_photo_uri", uri.toString()).apply()
+            documentPrefs.edit().putString(essayPhotoKey, uri.toString()).apply()
         }
     }
     var cameraOutputUri by remember { mutableStateOf<Uri?>(null) }
@@ -566,7 +571,7 @@ private fun PdfScreen(panel: Color, fg: Color, click: () -> Unit) {
                         TextButton(onClick = {
                             essayPhoto = null
                             essayPhotoBitmap = null
-                            documentPrefs.edit().remove("essay_photo_uri").apply()
+                            documentPrefs.edit().remove(essayPhotoKey).apply()
                         }) { Text("إزالة الصورة") }
                     } else if (essayPhoto != null && !photoLoading) {
                         Text("تعذر عرض الصورة المختارة. جرّب صورة أخرى.", color = Gold, fontSize = 12.sp)
