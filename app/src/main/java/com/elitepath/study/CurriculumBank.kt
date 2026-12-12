@@ -15,6 +15,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -161,9 +162,23 @@ fun SmartStudyScreen(panel:Color,fg:Color,click:()->Unit,grade:String,system:Str
     val subjects=remember(grade,system,track){CurriculumCatalog.subjects(grade,system,track)}
     val bank=remember(grade,system,track,subject){StarterQuestionBank.forSubject(grade,system,track,subject)}
     val shown=when(filter){"اختيار من متعدد"->bank.filter{it.type==BankQuestionType.MCQ};"مقالي"->bank.filter{it.type==BankQuestionType.ESSAY};else->bank}
-    Card(colors=CardDefaults.cardColors(containerColor=panel),shape=RoundedCornerShape(24.dp)) {
-        Column(Modifier.fillMaxWidth().padding(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
-            Text("بنك الأسئلة الذكي",color=fg,fontSize=22.sp,fontWeight=FontWeight.ExtraBold)
+    Card(colors=CardDefaults.cardColors(containerColor=panel),shape=RoundedCornerShape(26.dp),elevation=CardDefaults.cardElevation(defaultElevation=4.dp)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+            Box(
+                modifier=Modifier.fillMaxWidth()
+                    .background(Brush.linearGradient(listOf(Color(0xFF173B4A),Color(0xFF25314A),Color(0xFF5A4528))),RoundedCornerShape(20.dp))
+                    .padding(horizontal=16.dp, vertical=18.dp)
+            ) {
+                Column(verticalArrangement=Arrangement.spacedBy(7.dp)) {
+                    Text("STUDY SPACE  •  SMART LEARNING",color=Color(0xFFFFD27D),fontSize=10.sp,fontWeight=FontWeight.ExtraBold,letterSpacing=1.1.sp)
+                    Text("بنك الأسئلة الذكي",color=Color.White,fontSize=22.sp,fontWeight=FontWeight.ExtraBold)
+                    Text("تعلّم حسب مرحلتك، وتابع تقدمك سؤالًا بعد سؤال.",color=Color.White.copy(alpha=.86f),fontSize=12.sp)
+                    Row(horizontalArrangement=Arrangement.spacedBy(7.dp)) {
+                        Surface(color=Color.White.copy(alpha=.14f),shape=RoundedCornerShape(50)) { Text("50 اختيار",color=Color.White,fontSize=10.sp,modifier=Modifier.padding(horizontal=10.dp,vertical=5.dp)) }
+                        Surface(color=Color.White.copy(alpha=.14f),shape=RoundedCornerShape(50.dp)) { Text("20 مقالي",color=Color.White,fontSize=10.sp,modifier=Modifier.padding(horizontal=10.dp,vertical=5.dp)) }
+                    }
+                }
+            }
             Text("اختر صفك ونظامك وشعبتك، ثم ابدأ التدريب دون رفع ملفات.",color=fg.copy(alpha=.78f),fontSize=13.sp)
             Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                 AssistChip(onClick={click();setup=true},label={Text(grade.ifBlank{"اختيار السنة"})})
@@ -213,7 +228,7 @@ fun SmartStudyScreen(panel:Color,fg:Color,click:()->Unit,grade:String,system:Str
                     Text("المصدر: "+q.sourceLabel+" • "+q.sourceYear,color=fg.copy(alpha=.65f),fontSize=11.sp)
                     OutlinedButton(onClick={active=null;selected=-1;answer=""},modifier=Modifier.fillMaxWidth()){Text("العودة للأسئلة")}
                 }
-                Text("الهدف لكل مادة: 70 اختيارًا + 30 مقاليًا. العدد المعروض هو ما أُضيف ورُوجع فعليًا.",color=fg.copy(alpha=.65f),fontSize=11.sp)
+                Text("الهدف المبدئي لكل مادة: 50 اختيارًا + 20 مقاليًا. العدد المعروض هو ما أُضيف ورُوجع فعليًا، وقد يختلف حسب المادة والصف.",color=fg.copy(alpha=.65f),fontSize=11.sp)
             }
         }
     }
