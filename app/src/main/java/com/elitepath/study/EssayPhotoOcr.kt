@@ -30,8 +30,8 @@ object EssayPhotoOcr {
                 throw IllegalStateException("تعذر تشغيل نموذج قراءة اللغة العربية.")
             }
             api.setImage(bitmap)
-            val text = api.utF8Text.orEmpty().trim()
-            val confidence = api.meanConfidence
+            val text = api.getUTF8Text().orEmpty().trim()
+            val confidence = api.getMeanConfidence()
             return LocalOcrResult(text, confidence)
         } finally {
             api.recycle()
