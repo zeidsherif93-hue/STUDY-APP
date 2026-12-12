@@ -53,6 +53,10 @@ private fun StudyApp() {
     var dark by remember { mutableStateOf(prefs.getBoolean("dark_mode", true)) }
     var sound by remember { mutableStateOf(prefs.getBoolean("sound_enabled", true)) }
     var alerts by remember { mutableStateOf(prefs.getBoolean("alerts_enabled", true)) }
+    var showSectionIntro by remember { mutableStateOf(false) }
+    LaunchedEffect(page) {
+        if (!prefs.getBoolean("section_seen_" + page, false)) showSectionIntro = true
+    }
     LaunchedEffect(dark, sound, alerts) {
         prefs.edit().putBoolean("dark_mode", dark).putBoolean("sound_enabled", sound).putBoolean("alerts_enabled", alerts).apply()
     }
@@ -74,6 +78,22 @@ private fun StudyApp() {
                     0 -> FocusScreen(panel, fg)
                     1 -> PdfScreen(panel, fg)
                     else -> SettingsScreen(panel, fg, dark, { dark = it }, sound, { sound = it }, alerts, { alerts = it })
+                }
+                if (showSectionIntro) {
+                    val introTitle = listOf("ابدأ جلسة تركيز", "ذاكر من ملفاتك", "خصص التطبيق")[page]
+                    val introText = listOf(
+                        "حدد التطبيقات المسموح بها واضبط مدة الدراسة والراحة. تفعيل خدمة إمكانية الوصول اختياري ويخضع لقيود Android.",
+                        "اختر ملف PDF نصيًا، ثم حدد الوحدة وابدأ التدريب. جودة الاستخراج تعتمد على الملف؛ الملفات المصورة تحتاج OCR غير متاح حاليًا.",
+                        "غيّر المظهر والصوت والتنبيهات. يتم حفظ اختيارات المظهر والصوت والتنبيهات على هذا الجهاز."
+                    )[page]
+                    AlertDialog(
+                        onDismissRequest = { showSectionIntro = false; prefs.edit().putBoolean("section_seen_" + page, true).apply() },
+                        title = { Text(introTitle, color = fg) },
+                        text = { Text(introText, color = fg) },
+                        confirmButton = {
+                            Button(onClick = { showSectionIntro = false; prefs.edit().putBoolean("section_seen_" + page, true).apply() }) { Text("فهمت") }
+                        }
+                    )
                 }
             }
         }
