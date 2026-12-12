@@ -3,9 +3,11 @@ package com.elitepath.study
 import android.net.Uri
 import android.graphics.Bitmap
 import android.content.Intent
+import android.content.ContentValues
 import android.content.ComponentName
 import android.content.pm.PackageManager
 import android.provider.Settings
+import android.provider.MediaStore
 import android.os.Bundle
 import android.media.AudioManager
 import android.media.ToneGenerator
@@ -359,6 +361,17 @@ private fun PdfScreen(panel: Color, fg: Color, click: () -> Unit) {
             documentPrefs.edit().putString("essay_photo_uri", uri.toString()).apply()
         }
     }
+    var cameraOutputUri by remember { mutableStateOf<Uri?>(null) }
+    val essayCamera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { captured ->
+        val uri = cameraOutputUri
+        if (captured && uri != null) {
+            essayPhoto = uri
+            documentPrefs.edit().putString("essay_photo_uri", uri.toString()).apply()
+        } else if (uri != null) {
+            runCatching { context.contentResolver.delete(uri, null, null) }
+        }
+        cameraOutputUri = null
+    }
     val essayPrefs = remember { context.getSharedPreferences("study_essays", 0) }
     LaunchedEffect(essayPhoto?.toString()) {
         val uri = essayPhoto ?: run { essayPhotoBitmap = null; return@LaunchedEffect }
@@ -512,10 +525,34 @@ private fun PdfScreen(panel: Color, fg: Color, click: () -> Unit) {
                     HorizontalDivider()
                     Text("إرسال صورة الحل المكتوب", color = Cyan, fontWeight = FontWeight.Bold)
                     Text("حل السؤال على ورقة، ثم صوّر الحل واختر الصورة من جهازك.", color = fg, fontSize = 13.sp)
-                    OutlinedButton(
-                        onClick = { click(); essayPhotoPicker.launch(arrayOf("image/*")) },
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text(if (essayPhoto == null) "اختيار صورة الحل" else "تغيير صورة الحل") }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        OutlinedButton(
+                            onClick = { click(); essayPhotoPicker.launch(arrayOf("image/*")) },
+                            modifier = Modifier.weight(1f)
+                        ) { Text(if (essayPhoto == null) "المعرض" else "تغيير الصورة") }
+                        OutlinedButton(
+                            onClick = {
+                                click()
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                                    val values = ContentValues().apply {
+                                        put(MediaStore.Images.Media.DISPLAY_NAME, "study_answer_${System.currentTimeMillis()}.jpg")
+                                        put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+                                        put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/StudySpace")
+                                    }
+                                    val output = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+                                    if (output != null) {
+                                        cameraOutputUri = output
+                                        essayCamera.launch(output)
+                                    } else {
+                                        error = "تعذر تجهيز مكان لحفظ الصورة. استخدم المعرض بدلًا من ذلك."
+                                    }
+                                } else {
+                                    error = "التقاط الصورة من داخل التطبيق يحتاج Android 10 أو أحدث؛ يمكنك اختيار الصورة من المعرض."
+                                }
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) { Text("الكاميرا") }
+                    }
                     if (photoLoading) CircularProgressIndicator()
                     if (essayPhotoBitmap != null) {
                         val bitmap = essayPhotoBitmap!!
