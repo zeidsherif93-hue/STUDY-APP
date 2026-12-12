@@ -125,6 +125,10 @@ private fun StudyApp() {
     var sound by remember { mutableStateOf(prefs.getBoolean("sound_enabled", true)) }
     var alerts by remember { mutableStateOf(prefs.getBoolean("alerts_enabled", true)) }
     var ringtoneUri by remember { mutableStateOf(prefs.getString("alert_ringtone_uri", null)) }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        alerts = granted
+        if (!granted) Toast.makeText(context, "لم يتم تفعيل التنبيهات لأن صلاحية الإشعارات لم تُمنح.", Toast.LENGTH_LONG).show()
+    }
     val ringtonePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
@@ -183,7 +187,12 @@ private fun StudyApp() {
                 when (page) {
                     0 -> FocusScreen(panel, fg, alerts, ringtoneUri, ::playClick)
                     1 -> SmartStudyScreen(panel, fg, ::playClick, selectedGrade, selectedSystem, selectedTrack, ::saveAcademic)
-                    else -> SettingsScreen(panel, fg, updateStatus, updateBusy, updateUrl, ::checkUpdates, dark, { playClick(); dark = it }, sound, { playClick(); sound = it }, alerts, { playClick(); alerts = it }, ringtoneUri, { playClick(); ringtonePicker.launch(arrayOf("audio/*")) }, selectedGrade, selectedSystem, selectedTrack, ::saveAcademic)
+                    else -> SettingsScreen(panel, fg, updateStatus, updateBusy, updateUrl, ::checkUpdates, dark, { playClick(); dark = it }, sound, { playClick(); sound = it }, alerts, { enabled ->
+                        playClick()
+                        if (enabled && Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        } else alerts = enabled
+                    }, ringtoneUri, { playClick(); ringtonePicker.launch(arrayOf("audio/*")) }, selectedGrade, selectedSystem, selectedTrack, ::saveAcademic)
                 }
                 if (showSectionIntro) {
                     val introTitle = listOf("ابدأ جلسة تركيز", "تدرّب من بنك الأسئلة", "خصص التطبيق")[page]
