@@ -216,14 +216,15 @@ private fun FocusScreen(panel: Color, fg: Color) {
 private fun PdfScreen(panel: Color, fg: Color) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var pdf by remember { mutableStateOf<Uri?>(null) }
+    val documentPrefs = remember { context.getSharedPreferences("study_documents", 0) }
+    var pdf by remember { mutableStateOf(documentPrefs.getString("last_pdf_uri", null)?.let { runCatching { Uri.parse(it) }.getOrNull() }) }
     var pdfText by remember { mutableStateOf("") }
     var lessons by remember { mutableStateOf<List<String>>(emptyList()) }
     var lessonIndex by remember { mutableIntStateOf(0) }
-    var mcq by remember { mutableIntStateOf(10) }
-    var essay by remember { mutableIntStateOf(2) }
-    var grade by remember { mutableStateOf("الثالث الثانوي") }
-    var term by remember { mutableStateOf("الفصل الدراسي الأول") }
+    var mcq by remember { mutableIntStateOf(documentPrefs.getInt("mcq_count", 10)) }
+    var essay by remember { mutableIntStateOf(documentPrefs.getInt("essay_count", 2)) }
+    var grade by remember { mutableStateOf(documentPrefs.getString("grade", "الثالث الثانوي") ?: "الثالث الثانوي") }
+    var term by remember { mutableStateOf(documentPrefs.getString("term", "الفصل الدراسي الأول") ?: "الفصل الدراسي الأول") }
     var gradeExpanded by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -240,28 +241,32 @@ private fun PdfScreen(panel: Color, fg: Color) {
         essayDraft = essayPrefs.getString(key, "") ?: ""
         savedEssay = essayDraft
     }
+    LaunchedEffect(pdf?.toString()) {
+        val uri = pdf ?: return@LaunchedEffect
+        busy = true
+        error = null
+        try {
+            runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            pdfText = PdfStudyEngine.extractText(context, uri)
+            lessons = PdfStudyEngine.splitIntoLessons(pdfText)
+            lessonIndex = 0
+            questions = emptyList()
+            quizStarted = false
+            if (pdfText.isBlank()) error = "الملف لا يحتوي على نص قابل للاستخراج. قد يكون PDF عبارة عن صور ممسوحة ضوئيًا."
+        } catch (e: Exception) {
+            error = "تعذر قراءة الملف: ${e.message ?: "خطأ غير معروف"}"
+            pdfText = ""
+            lessons = emptyList()
+        } finally { busy = false }
+    }
+    LaunchedEffect(mcq, essay, grade, term) {
+        documentPrefs.edit().putInt("mcq_count", mcq).putInt("essay_count", essay)
+            .putString("grade", grade).putString("term", term).apply()
+    }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             pdf = uri
-            busy = true
-            error = null
-            questions = emptyList()
-            quizStarted = false
-            scope.launch {
-                try {
-                    runCatching {
-                        context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    }
-                    pdfText = PdfStudyEngine.extractText(context, uri)
-                    lessons = PdfStudyEngine.splitIntoLessons(pdfText)
-                    lessonIndex = 0
-                    if (pdfText.isBlank()) error = "الملف لا يحتوي على نص قابل للاستخراج. قد يكون PDF عبارة عن صور ممسوحة ضوئيًا."
-                } catch (e: Exception) {
-                    error = "تعذر قراءة الملف: ${e.message ?: "خطأ غير معروف"}"
-                } finally {
-                    busy = false
-                }
-            }
+            documentPrefs.edit().putString("last_pdf_uri", uri.toString()).apply()
         }
     }
     Card(colors = CardDefaults.cardColors(containerColor = panel), shape = RoundedCornerShape(24.dp)) {
@@ -334,7 +339,7 @@ private fun PdfScreen(panel: Color, fg: Color) {
                     }, modifier = Modifier.fillMaxWidth(), enabled = essayDraft.isNotBlank()) { Text("حفظ الإجابة") }
                     if (savedEssay.isNotBlank()) Text("تم حفظ إجابتك على هذا الجهاز.", color = Cyan, fontSize = 12.sp)
                 }
-                Text("تنبيه: الأسئلة الحالية تدريب إكمال عبارة مستخرج من نص الكتاب محليًا، وليست أسئلة مولدة بالذكاء الاصطناعي أو ضمانًا لتغطية المنهج. مساحة المقال تحفظ كتابتك فقط؛ لا يوجد حتى الآن تصحيح آلي أو OCR للصور.", color = Gold, fontSize = 12.sp)
+                Text("تنبيه: اختيار الصف والفصل ينظم إعداداتك فقط ولا يثبت مطابقة الملف للمنهج. الأسئلة محلية وليست مولدة بالذكاء الاصطناعي. المقال يُحفظ كتابةً فقط، ولا يتوفر OCR للملفات المصورة أو تصحيح آلي.", color = Gold, fontSize = 12.sp)
             }
         }
     }
