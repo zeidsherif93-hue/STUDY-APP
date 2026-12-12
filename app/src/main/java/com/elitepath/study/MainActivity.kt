@@ -275,7 +275,14 @@ private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, click: () -> U
                 todayMinutes += study
                 prefs.edit().putString("stats_day", todayKey).putInt("stats_minutes", todayMinutes).apply()
             }
-            // The scheduled alarm receiver posts the notification even when the app is backgrounded.
+            // Also post immediately when the foreground timer reaches zero.
+            if (alerts) {
+                context.sendBroadcast(
+                    Intent(context, FocusAlarmReceiver::class.java)
+                        .putExtra("is_rest", onRest)
+                        .putExtra("ringtone_uri", ringtoneUri)
+                )
+            }
             periodFinished = true
             prefs.edit().putBoolean("focus_period_finished", true).putBoolean("focus_active", false).apply()
         }
