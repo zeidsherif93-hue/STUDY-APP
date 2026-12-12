@@ -381,6 +381,7 @@ private fun PdfScreen(panel: Color, fg: Color, click: () -> Unit) {
     val essayStorageKey = remember(pdf?.toString(), lessonIndex) {
         (pdf?.toString() ?: "none") + "_" + lessonIndex
     }
+    var essayEvaluation by remember(essayStorageKey) { mutableStateOf<EssayMatchResult?>(null) }
     LaunchedEffect(essayPhoto?.toString()) {
         val uri = essayPhoto ?: run { essayPhotoBitmap = null; return@LaunchedEffect }
         photoLoading = true
@@ -524,13 +525,35 @@ private fun PdfScreen(panel: Color, fg: Color, click: () -> Unit) {
                     }
                     OutlinedTextField(value = essayDraft, onValueChange = { value ->
                         essayDraft = value
+                        essayEvaluation = null
                         essayPrefs.edit().putString(essayStorageKey, value).apply()
                     }, modifier = Modifier.fillMaxWidth().heightIn(min = 130.dp), label = { Text("اكتب إجابتك هنا") }, placeholder = { Text("اكتب شرحك وأفكارك...") })
                     Button(onClick = {
                         essayPrefs.edit().putString(essayStorageKey, essayDraft).apply()
                         savedEssay = essayDraft
                     }, modifier = Modifier.fillMaxWidth(), enabled = essayDraft.isNotBlank()) { Text("حفظ الإجابة") }
+                    OutlinedButton(
+                        onClick = {
+                            val reference = lessons.getOrNull(lessonIndex) ?: pdfText
+                            essayEvaluation = EssayAnswerEvaluator.evaluate(reference, essayDraft)
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = essayDraft.isNotBlank() && pdfText.isNotBlank()
+                    ) { Text("تحليل تغطية الإجابة") }
                     if (savedEssay.isNotBlank()) Text("تم حفظ إجابتك على هذا الجهاز.", color = Cyan, fontSize = 12.sp)
+                    essayEvaluation?.let { result ->
+                        Card(colors = CardDefaults.cardColors(containerColor = panel), shape = RoundedCornerShape(16.dp)) {
+                            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("تغطية الكلمات الأساسية: ${result.coveragePercent}%", color = Cyan, fontWeight = FontWeight.Bold)
+                                LinearProgressIndicator(progress = result.coveragePercent / 100f, modifier = Modifier.fillMaxWidth())
+                                Text("تم العثور على ${result.matchedTerms} من ${result.totalTerms} مصطلحًا أساسيًا في نص الوحدة.", color = fg, fontSize = 13.sp)
+                                if (result.missingTerms.isNotEmpty()) {
+                                    Text("مصطلحات لم تظهر في إجابتك: ${result.missingTerms.joinToString("، ")}", color = Gold, fontSize = 12.sp)
+                                }
+                                Text("هذا تحليل محلي لتطابق الكلمات فقط، وليس تصحيحًا لفهم المعنى أو درجة امتحان رسمية.", color = fg, fontSize = 11.sp)
+                            }
+                        }
+                    }
                     HorizontalDivider()
                     Text("إرسال صورة الحل المكتوب", color = Cyan, fontWeight = FontWeight.Bold)
                     Text("حل السؤال على ورقة، ثم صوّر الحل واختر الصورة من جهازك.", color = fg, fontSize = 13.sp)
