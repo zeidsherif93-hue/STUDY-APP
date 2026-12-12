@@ -72,6 +72,16 @@ class MainActivity : ComponentActivity() {
 private fun StudyApp() {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("study_settings", 0) }
+    val academicPrefs = remember { context.getSharedPreferences("study_academic", 0) }
+    var selectedGrade by remember { mutableStateOf(academicPrefs.getString("grade", "") ?: "") }
+    var selectedSystem by remember { mutableStateOf(academicPrefs.getString("system", "التعليم العام") ?: "التعليم العام") }
+    var selectedTrack by remember { mutableStateOf(academicPrefs.getString("track", "عام") ?: "عام") }
+    fun saveAcademic(grade: String, system: String, track: String) {
+        selectedGrade = grade
+        selectedSystem = system
+        selectedTrack = track
+        academicPrefs.edit().putString("grade", grade).putString("system", system).putString("track", track).apply()
+    }
     var page by remember { mutableIntStateOf(0) }
     var showWelcome by remember { mutableStateOf(!prefs.getBoolean("welcome_seen", false)) }
     var dark by remember { mutableStateOf(prefs.getBoolean("dark_mode", true)) }
@@ -135,14 +145,14 @@ private fun StudyApp() {
                 }
                 when (page) {
                     0 -> FocusScreen(panel, fg, alerts, ringtoneUri, ::playClick)
-                    1 -> PdfScreen(panel, fg, ::playClick)
-                    else -> SettingsScreen(panel, fg, dark, { playClick(); dark = it }, sound, { playClick(); sound = it }, alerts, { playClick(); alerts = it }, ringtoneUri, { playClick(); ringtonePicker.launch(arrayOf("audio/*")) })
+                    1 -> SmartStudyScreen(panel, fg, ::playClick, selectedGrade, selectedSystem, selectedTrack, ::saveAcademic)
+                    else -> SettingsScreen(panel, fg, dark, { playClick(); dark = it }, sound, { playClick(); sound = it }, alerts, { playClick(); alerts = it }, ringtoneUri, { playClick(); ringtonePicker.launch(arrayOf("audio/*")) }, selectedGrade, selectedSystem, selectedTrack, ::saveAcademic)
                 }
                 if (showSectionIntro) {
-                    val introTitle = listOf("ابدأ جلسة تركيز", "ذاكر من ملفاتك", "خصص التطبيق")[page]
+                    val introTitle = listOf("ابدأ جلسة تركيز", "تدرّب من بنك الأسئلة", "خصص التطبيق")[page]
                     val introText = listOf(
                         "حدد التطبيقات المسموح بها واضبط مدة الدراسة والراحة. تفعيل خدمة إمكانية الوصول اختياري ويخضع لقيود Android.",
-                        "اختر ملف PDF نصيًا، ثم حدد الوحدة وابدأ التدريب. جودة الاستخراج تعتمد على الملف؛ الملفات المصورة تحتاج OCR غير متاح حاليًا.",
+                        "اختر سنتك ونظامك وشعبتك أول مرة، ثم اختر المادة وابدأ التدريب من بنك الأسئلة. يمكنك تغيير إعدادك الدراسي من الإعدادات.",
                         "غيّر المظهر والصوت والتنبيهات. يتم حفظ اختيارات المظهر والصوت والتنبيهات على هذا الجهاز."
                     )[page]
                     AlertDialog(
@@ -168,7 +178,7 @@ private fun StudyApp() {
                 },
                 text = {
                     Text(
-                        "نظّم وقتك، ذاكر من ملفات PDF، وتدرّب على الأسئلة وراجع إجاباتك. التصحيح وقراءة صور الحلول يعملان محليًا على جهازك دون اشتراك مدفوع.",
+                        "نظّم وقتك، وتدرّب حسب صفك ومادتك، وراجع إجاباتك داخل مساحة دراسية واحدة.",
                         color = Color.White
                     )
                 },
@@ -843,10 +853,11 @@ private fun PdfScreen(panel: Color, fg: Color, click: () -> Unit) {
 }
 
 @Composable
-private fun SettingsScreen(panel: Color, fg: Color, dark: Boolean, setDark: (Boolean) -> Unit, sound: Boolean, setSound: (Boolean) -> Unit, alerts: Boolean, setAlerts: (Boolean) -> Unit, ringtoneUri: String?, chooseRingtone: () -> Unit) {
+private fun SettingsScreen(panel: Color, fg: Color, dark: Boolean, setDark: (Boolean) -> Unit, sound: Boolean, setSound: (Boolean) -> Unit, alerts: Boolean, setAlerts: (Boolean) -> Unit, ringtoneUri: String?, chooseRingtone: () -> Unit, grade: String, system: String, track: String, saveAcademic: (String, String, String) -> Unit) {
     Card(colors = CardDefaults.cardColors(containerColor = panel), shape = RoundedCornerShape(24.dp)) {
         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text("تخصيص التجربة", color = fg, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+            AcademicSettingsCard(panel, fg, grade, system, track, saveAcademic)
             SettingRow("الوضع الداكن", dark, setDark, fg)
             SettingRow("صوت النقر داخل التطبيق", sound, setSound, fg)
             SettingRow("التنبيهات", alerts, setAlerts, fg)
@@ -855,7 +866,7 @@ private fun SettingsScreen(panel: Color, fg: Color, dark: Boolean, setDark: (Boo
             HorizontalDivider()
             Text("اللغة الحالية: العربية", color = fg)
             Text("صلاحيات إدارة التطبيقات والإشعارات ستحتاج موافقة صريحة، وتخضع لحدود نظام Android.", color = fg, fontSize = 13.sp)
-            Text("STUDY SPACE • 0.9.3", color = Gold, fontSize = 12.sp)
+            Text("STUDY SPACE • 0.9.6", color = Gold, fontSize = 12.sp)
         }
     }
 }
