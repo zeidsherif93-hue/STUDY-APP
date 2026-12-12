@@ -20,7 +20,7 @@ Android study companion built with Kotlin and Jetpack Compose.
 - JVM unit tests for paragraph splitting, practice-question invariants, and focus-clock deadline/remaining-time calculations; CI runs tests before assembling the APK.
 - User-selected allowed apps, persisted locally, with an AccessibilityService-based interruption screen for apps outside the allowlist.
 - Local PDF text extraction using PDFBox-Android.
-- Text segmentation preserves paragraph-based lessons and falls back to bounded sentence groups when PDFs provide no blank paragraph breaks; simple cloze-style multiple-choice practice is generated from extracted PDF text.
+- PDF text extraction normalizes wrapped lines, removes common line-break hyphenation, preserves paragraph breaks, and segments content into bounded lesson groups even when PDFs provide no blank paragraph breaks; simple cloze-style multiple-choice practice is generated from the extracted text.
 - Answer feedback and a source-text explanation after each practice question.
 - Grade selector covering primary, preparatory, and secondary levels.
 
