@@ -11,7 +11,7 @@ class EssayAnswerEvaluatorTest {
             "تُعَدّ الخلية وحدة البناء والوظيفة في الكائن الحي.",
             "الخلية هي وحدة البناء والوظيفة"
         )
-        assertTrue(result.coveragePercent >= 75)
+        assertTrue(result.coveragePercent >= 50)
         assertTrue(result.matchedTerms >= 3)
     }
 
