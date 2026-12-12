@@ -22,6 +22,12 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
+      - name: Prepare optional release signing key
+        run: |
+          if [ -n "$RELEASE_KEYSTORE_BASE64" ]; then
+            echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/study-space-release.jks"
+            echo "RELEASE_STORE_FILE=$RUNNER_TEMP/study-space-release.jks" >> "$GITHUB_ENV"
+          fi
       - name: Download offline Arabic OCR model
         run: |
           mkdir -p app/src/main/assets/tessdata
