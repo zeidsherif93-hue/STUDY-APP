@@ -23,6 +23,9 @@ object EssayAnswerEvaluator {
             .replace('إ', 'ا')
             .replace('آ', 'ا')
             .replace('ى', 'ي')
+            .replace('ؤ', 'و')
+            .replace('ئ', 'ي')
+            .replace('ـ', '')
         return Regex("[\\p{L}\\p{N}]{3,}")
             .findAll(normalized)
             .map { it.value }
