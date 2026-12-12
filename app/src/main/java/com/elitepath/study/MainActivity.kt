@@ -22,6 +22,9 @@ import android.content.Context
 import android.media.RingtoneManager
 import android.os.Build
 import java.time.LocalDate
+import java.net.URL
+import org.json.JSONObject
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -83,6 +86,33 @@ private fun StudyApp() {
         academicPrefs.edit().putString("grade", grade).putString("system", system).putString("track", track).apply()
     }
     var page by remember { mutableIntStateOf(0) }
+    var updateStatus by remember { mutableStateOf("لم يتم فحص التحديثات بعد") }
+    var updateUrl by remember { mutableStateOf<String?>(null) }
+    var updateBusy by remember { mutableStateOf(false) }
+    val updateScope = rememberCoroutineScope()
+    fun checkUpdates() {
+        if (updateBusy) return
+        updateBusy = true
+        updateStatus = "جارٍ التحقق من وجود تحديث..."
+        updateScope.launch {
+            val result = withContext(Dispatchers.IO) { fetchLatestStudyUpdate() }
+            updateBusy = false
+            if (result == null) {
+                updateStatus = "تعذر التحقق الآن. جرّب مرة أخرى عند توفر الإنترنت."
+                updateUrl = null
+            } else if (result.versionCode > BuildConfig.VERSION_CODE) {
+                updateStatus = "يتوفر تحديث ${result.versionName}"
+                updateUrl = result.apkUrl
+            } else {
+                updateStatus = "أنت تستخدم أحدث إصدار متاح."
+                updateUrl = null
+            }
+        }
+    }
+    LaunchedEffect(Unit) {
+        delay(1800)
+        checkUpdates()
+    }
     var showWelcome by remember { mutableStateOf(!prefs.getBoolean("welcome_seen", false)) }
     var dark by remember { mutableStateOf(prefs.getBoolean("dark_mode", true)) }
     var sound by remember { mutableStateOf(prefs.getBoolean("sound_enabled", true)) }
@@ -146,7 +176,7 @@ private fun StudyApp() {
                 when (page) {
                     0 -> FocusScreen(panel, fg, alerts, ringtoneUri, ::playClick)
                     1 -> SmartStudyScreen(panel, fg, ::playClick, selectedGrade, selectedSystem, selectedTrack, ::saveAcademic)
-                    else -> SettingsScreen(panel, fg, dark, { playClick(); dark = it }, sound, { playClick(); sound = it }, alerts, { playClick(); alerts = it }, ringtoneUri, { playClick(); ringtonePicker.launch(arrayOf("audio/*")) }, selectedGrade, selectedSystem, selectedTrack, ::saveAcademic)
+                    else -> SettingsScreen(panel, fg, updateStatus, updateBusy, updateUrl, ::checkUpdates, dark, { playClick(); dark = it }, sound, { playClick(); sound = it }, alerts, { playClick(); alerts = it }, ringtoneUri, { playClick(); ringtonePicker.launch(arrayOf("audio/*")) }, selectedGrade, selectedSystem, selectedTrack, ::saveAcademic)
                 }
                 if (showSectionIntro) {
                     val introTitle = listOf("ابدأ جلسة تركيز", "تدرّب من بنك الأسئلة", "خصص التطبيق")[page]
@@ -853,7 +883,7 @@ private fun PdfScreen(panel: Color, fg: Color, click: () -> Unit) {
 }
 
 @Composable
-private fun SettingsScreen(panel: Color, fg: Color, dark: Boolean, setDark: (Boolean) -> Unit, sound: Boolean, setSound: (Boolean) -> Unit, alerts: Boolean, setAlerts: (Boolean) -> Unit, ringtoneUri: String?, chooseRingtone: () -> Unit, grade: String, system: String, track: String, saveAcademic: (String, String, String) -> Unit) {
+private fun SettingsScreen(panel: Color, fg: Color, updateStatus: String, updateBusy: Boolean, updateUrl: String?, checkUpdates: () -> Unit, dark: Boolean, setDark: (Boolean) -> Unit, sound: Boolean, setSound: (Boolean) -> Unit, alerts: Boolean, setAlerts: (Boolean) -> Unit, ringtoneUri: String?, chooseRingtone: () -> Unit, grade: String, system: String, track: String, saveAcademic: (String, String, String) -> Unit) {
     Card(colors = CardDefaults.cardColors(containerColor = panel), shape = RoundedCornerShape(24.dp)) {
         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text("تخصيص التجربة", color = fg, fontSize = 21.sp, fontWeight = FontWeight.Bold)
@@ -863,6 +893,19 @@ private fun SettingsScreen(panel: Color, fg: Color, dark: Boolean, setDark: (Boo
             SettingRow("التنبيهات", alerts, setAlerts, fg)
             OutlinedButton(onClick = chooseRingtone, modifier = Modifier.fillMaxWidth(), enabled = alerts) { Text(if (ringtoneUri == null) "اختيار نغمة التنبيه من الجهاز" else "تغيير نغمة التنبيه") }
             Text(if (ringtoneUri == null) "سيستخدم Android نغمة الإشعارات الافتراضية." else "تم اختيار نغمة مخصصة لهذا الجهاز.", color = fg, fontSize = 12.sp)
+            HorizontalDivider()
+            Text("تحديثات التطبيق", color = fg, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text(updateStatus, color = fg, fontSize = 13.sp)
+            OutlinedButton(onClick = checkUpdates, enabled = !updateBusy, modifier = Modifier.fillMaxWidth()) {
+                Text(if (updateBusy) "جارٍ الفحص..." else "التحقق من وجود تحديث")
+            }
+            if (updateUrl != null) {
+                Button(onClick = {
+                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(updateUrl))) }
+                        .onFailure { Toast.makeText(context, "تعذر فتح رابط التحديث", Toast.LENGTH_SHORT).show() }
+                }, modifier = Modifier.fillMaxWidth()) { Text("تنزيل التحديث") }
+            }
+            Text("يتم فحص الإصدارات المنشورة علنًا. قد يتطلب Android تأكيد التثبيت، ولن يحذف التطبيق بياناتك أثناء الفحص.", color = fg.copy(alpha = 0.72f), fontSize = 12.sp)
             HorizontalDivider()
             Text("اللغة الحالية: العربية", color = fg)
             Text("صلاحيات إدارة التطبيقات والإشعارات ستحتاج موافقة صريحة، وتخضع لحدود نظام Android.", color = fg, fontSize = 13.sp)
@@ -878,3 +921,36 @@ private fun SettingRow(label: String, value: Boolean, change: (Boolean) -> Unit,
         Switch(value, change)
     }
 }
+
+private data class StudyUpdate(val versionCode: Int, val versionName: String, val apkUrl: String)
+
+private suspend fun fetchLatestStudyUpdate(): StudyUpdate? = runCatching {
+    val connection = URL("https://api.github.com/repos/zeidsherif93-hue/STUDY-APP/releases/latest")
+        .openConnection() as java.net.HttpURLConnection
+    connection.connectTimeout = 8000
+    connection.readTimeout = 10000
+    connection.setRequestProperty("Accept", "application/vnd.github+json")
+    connection.setRequestProperty("User-Agent", "Study-Space-Android")
+    try {
+        if (connection.responseCode != 200) return null
+        val json = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+        val tag = json.optString("tag_name").removePrefix("v")
+        val versionCode = tag.toIntOrNull() ?: return null
+        val versionName = json.optString("name").ifBlank { tag }
+        val assets = json.optJSONArray("assets") ?: return null
+        var apkUrl: String? = null
+        for (index in 0 until assets.length()) {
+            val asset = assets.optJSONObject(index) ?: continue
+            val name = asset.optString("name")
+            val url = asset.optString("browser_download_url")
+            if (name.endsWith(".apk", ignoreCase = true) && url.startsWith("https://")) {
+                apkUrl = url
+                break
+            }
+        }
+        val download = apkUrl ?: return null
+        StudyUpdate(versionCode, versionName, download)
+    } finally {
+        connection.disconnect()
+    }
+}.getOrNull()
