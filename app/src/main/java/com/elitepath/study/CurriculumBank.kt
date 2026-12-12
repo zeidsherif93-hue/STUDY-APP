@@ -144,3 +144,37 @@ fun SmartStudyScreen(panel:Color,fg:Color,click:()->Unit,grade:String,system:Str
         }
     },confirmButton={Button(onClick={if(grade.isNotBlank())setup=false},enabled=grade.isNotBlank()){Text("حفظ ومتابعة")}})
 }
+
+@Composable
+fun AcademicSettingsCard(panel: Color, fg: Color, grade: String, system: String, track: String, onChange: (String, String, String) -> Unit) {
+    var gradeMenu by remember { mutableStateOf(false) }
+    var systemMenu by remember { mutableStateOf(false) }
+    var trackMenu by remember { mutableStateOf(false) }
+    Card(colors = CardDefaults.cardColors(containerColor = panel), shape = RoundedCornerShape(18.dp)) {
+        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("المرحلة الدراسية", color = fg, fontWeight = FontWeight.Bold)
+            Text("يمكنك تغيير الصف أو النظام أو الشعبة من هنا في أي وقت.", color = fg.copy(alpha = .7f), fontSize = 12.sp)
+            Box {
+                OutlinedButton(onClick = { gradeMenu = true }, modifier = Modifier.fillMaxWidth()) { Text(grade.ifBlank { "اختيار السنة الدراسية" }) }
+                DropdownMenu(expanded = gradeMenu, onDismissRequest = { gradeMenu = false }) {
+                    CurriculumCatalog.grades.forEach { item -> DropdownMenuItem(text = { Text(item) }, onClick = { onChange(item, system, CurriculumCatalog.tracks(system, item).first()); gradeMenu = false }) }
+                }
+            }
+            Box {
+                OutlinedButton(onClick = { systemMenu = true }, modifier = Modifier.fillMaxWidth()) { Text(system) }
+                DropdownMenu(expanded = systemMenu, onDismissRequest = { systemMenu = false }) {
+                    CurriculumCatalog.systems.forEach { item -> DropdownMenuItem(text = { Text(item) }, onClick = { onChange(grade, item, CurriculumCatalog.tracks(item, grade).first()); systemMenu = false }) }
+                }
+            }
+            val tracks = CurriculumCatalog.tracks(system, grade)
+            if (tracks.size > 1) {
+                Box {
+                    OutlinedButton(onClick = { trackMenu = true }, modifier = Modifier.fillMaxWidth()) { Text(track) }
+                    DropdownMenu(expanded = trackMenu, onDismissRequest = { trackMenu = false }) {
+                        tracks.forEach { item -> DropdownMenuItem(text = { Text(item) }, onClick = { onChange(grade, system, item); trackMenu = false }) }
+                    }
+                }
+            }
+        }
+    }
+}
