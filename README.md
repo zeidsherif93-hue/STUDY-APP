@@ -4,7 +4,11 @@ Android study companion built with Kotlin and Jetpack Compose.
 
 ## Implemented in the current source
 - Arabic home navigation for Focus, Smart Study, and Settings.
-- Focus countdown with configurable study/rest duration, continuous mode, round count, and automatic end-of-session behavior.
+- Focus countdown with configurable study/rest duration, continuous mode, round count, explicit choices after each period, and automatic session completion.
+- Focus configuration and selected app allowlist are saved locally. Pausing or ending a focus period turns off the active guard.
+- One-time first-entry guidance for each main section.
+- Persistent theme, sound-toggle, and alert-toggle preferences.
+- A local written-response area for PDF lessons; typed answers can be saved on-device.
 - User-selected allowed apps, persisted locally, with an AccessibilityService-based interruption screen for apps outside the allowlist.
 - Local PDF text extraction using PDFBox-Android.
 - Basic text segmentation and simple cloze-style multiple-choice practice generated from extracted PDF text.
@@ -15,7 +19,10 @@ Android study companion built with Kotlin and Jetpack Compose.
 - The focus guard depends on the user explicitly enabling Android Accessibility access. It is not tamper-proof and can be disabled in system settings. The service listens for app-window changes and does not read screen contents.
 - PDF extraction works only when the PDF contains extractable text. Scanned/image-only PDFs need OCR, which is not implemented.
 - The current question generator is a lightweight local cloze exercise generator, not an AI model. It does not guarantee pedagogically valid distractors or curriculum coverage.
-- Essay handwriting/photo assessment, OCR, adaptive AI tutoring, AI backend, multilingual UI, onboarding tour, notifications, sound effects, and full lesson/chapter understanding are not implemented yet.
+- Essay handwriting/photo assessment and OCR are not implemented. The written-response area only saves typed answers locally and does not grade them.
+- There is no connected AI backend or adaptive AI tutor. Grade/term selection is organizational; the current local question generator does not understand the curriculum.
+- The onboarding guidance is brief first-entry text, not a full animated tour.
+- Multiple languages, actual audio effects, and scheduled notifications are not implemented; the sound and alert settings are preference toggles only.
 - No production signing key is stored in this repository. A final installable release requires a private signing key supplied securely by the app owner.
 - CI debug builds are development artifacts, not a final production release. No physical-device QA has been claimed.
 
