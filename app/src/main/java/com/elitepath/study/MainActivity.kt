@@ -351,6 +351,10 @@ private fun PdfScreen(panel: Color, fg: Color, click: () -> Unit) {
     var quizStarted by remember { mutableStateOf(false) }
     var essayDraft by remember { mutableStateOf("") }
     var savedEssay by remember { mutableStateOf("") }
+    var essayReference by remember { mutableStateOf("") }
+    var photoOcrText by remember { mutableStateOf("") }
+    var photoOcrConfidence by remember { mutableIntStateOf(-1) }
+    var photoOcrLoading by remember { mutableStateOf(false) }
     val essayPhotoKey = remember(pdf?.toString(), lessonIndex) {
         "essay_photo_uri_" + (pdf?.toString()?.hashCode() ?: 0) + "_" + lessonIndex
     }
@@ -393,6 +397,9 @@ private fun PdfScreen(panel: Color, fg: Color, click: () -> Unit) {
     LaunchedEffect(pdf?.toString(), lessonIndex) {
         essayDraft = essayPrefs.getString(essayStorageKey, "") ?: ""
         savedEssay = essayDraft
+        essayReference = essayPrefs.getString(essayStorageKey + "_reference", "") ?: ""
+        photoOcrText = ""
+        photoOcrConfidence = -1
         pdf?.let { uri ->
             documentPrefs.edit().putInt("last_lesson_index_" + uri.toString().hashCode(), lessonIndex).apply()
         }
@@ -523,6 +530,17 @@ private fun PdfScreen(panel: Color, fg: Color, click: () -> Unit) {
                         Text("موضوع " + (index + 1) + ": اشرح الفكرة الأساسية واذكر أهم التفاصيل الواردة في الفقرة التالية:", color = Cyan, fontWeight = FontWeight.SemiBold)
                         Text(paragraph.take(260), color = fg, fontSize = 13.sp)
                     }
+                    OutlinedTextField(
+                        value = essayReference,
+                        onValueChange = { value ->
+                            essayReference = value
+                            essayEvaluation = null
+                            essayPrefs.edit().putString(essayStorageKey + "_reference", value).apply()
+                        },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 100.dp),
+                        label = { Text("نموذج الإجابة / عناصر التصحيح") },
+                        placeholder = { Text("اكتب الإجابة النموذجية أو النقاط الأساسية التي يجب أن تتضمنها الإجابة...") }
+                    )
                     OutlinedTextField(value = essayDraft, onValueChange = { value ->
                         essayDraft = value
                         essayEvaluation = null
@@ -538,19 +556,29 @@ private fun PdfScreen(panel: Color, fg: Color, click: () -> Unit) {
                             essayEvaluation = EssayAnswerEvaluator.evaluate(reference, essayDraft)
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        enabled = essayDraft.isNotBlank() && pdfText.isNotBlank()
-                    ) { Text("تحليل تغطية الإجابة") }
+                        enabled = essayDraft.isNotBlank() && EssayAnswerEvaluator.normalizeWords(essayReference).size >= 3
+                    ) { Text("تصحيح الإجابة وفق النموذج") }
                     if (savedEssay.isNotBlank()) Text("تم حفظ إجابتك على هذا الجهاز.", color = Cyan, fontSize = 12.sp)
                     essayEvaluation?.let { result ->
                         Card(colors = CardDefaults.cardColors(containerColor = panel), shape = RoundedCornerShape(16.dp)) {
                             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text("تغطية الكلمات الأساسية: ${result.coveragePercent}%", color = Cyan, fontWeight = FontWeight.Bold)
+                                Text(
+                                    when {
+                                        result.totalTerms == 0 -> "أدخل نموذج إجابة واضحًا أولًا"
+                                        result.coveragePercent >= 80 -> "تغطية قوية لعناصر نموذج الإجابة"
+                                        result.coveragePercent >= 50 -> "تغطية جزئية — راجع العناصر الناقصة"
+                                        else -> "تغطية محدودة — راجع إجابتك"
+                                    },
+                                    color = if (result.coveragePercent >= 80) Cyan else Gold,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text("مؤشر تغطية عناصر النموذج: ${result.coveragePercent}%", color = fg, fontWeight = FontWeight.SemiBold)
                                 LinearProgressIndicator(progress = result.coveragePercent / 100f, modifier = Modifier.fillMaxWidth())
-                                Text("تم العثور على ${result.matchedTerms} من ${result.totalTerms} مصطلحًا أساسيًا في نص الوحدة.", color = fg, fontSize = 13.sp)
+                                Text("تم العثور على ${result.matchedTerms} من ${result.totalTerms} مصطلحًا أساسيًا في نموذج الإجابة.", color = fg, fontSize = 13.sp)
                                 if (result.missingTerms.isNotEmpty()) {
                                     Text("مصطلحات لم تظهر في إجابتك: ${result.missingTerms.joinToString("، ")}", color = Gold, fontSize = 12.sp)
                                 }
-                                Text("هذا تحليل محلي لتطابق الكلمات فقط، وليس تصحيحًا لفهم المعنى أو درجة امتحان رسمية.", color = fg, fontSize = 11.sp)
+                                Text("التقييم محلي ويقيس ظهور الكلمات الأساسية فقط؛ لا يفهم المعنى أو ترتيب الأفكار، لذلك راجع النتيجة ولا تعتبرها درجة امتحان رسمية.", color = fg, fontSize = 11.sp)
                             }
                         }
                     }
@@ -594,7 +622,51 @@ private fun PdfScreen(panel: Color, fg: Color, click: () -> Unit) {
                             modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp),
                             contentScale = ContentScale.Fit
                         )
-                        Text("تم إرفاق صورة الحل وحفظها على هذا الجهاز. لا يتم إرسالها إلى أي خدمة خارجية، ولا يوجد تصحيح آلي للصورة حاليًا.", color = Gold, fontSize = 12.sp)
+                        Text("الصورة محفوظة على جهازك ولا يتم إرسالها إلى أي خدمة خارجية.", color = Cyan, fontSize = 12.sp)
+                        OutlinedButton(
+                            onClick = {
+                                click()
+                                scope.launch {
+                                    photoOcrLoading = true
+                                    try {
+                                        val result = withContext(Dispatchers.IO) {
+                                            EssayPhotoOcr.recognizeArabic(context, bitmap)
+                                        }
+                                        photoOcrText = result.text
+                                        photoOcrConfidence = result.confidence
+                                        if (result.text.isNotBlank()) {
+                                            essayDraft = result.text
+                                            essayPrefs.edit().putString(essayStorageKey, result.text).apply()
+                                        } else {
+                                            error = "لم يتمكن قارئ النص المحلي من استخراج كلمات واضحة. جرّب صورة أوضح أو اكتب الإجابة يدويًا."
+                                        }
+                                    } catch (e: Exception) {
+                                        error = e.message ?: "تعذر قراءة الصورة على هذا الجهاز."
+                                    } finally {
+                                        photoOcrLoading = false
+                                    }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !photoOcrLoading
+                        ) { Text(if (photoOcrLoading) "جارٍ قراءة الصورة محليًا..." else "استخراج النص من الصورة") }
+                        if (photoOcrLoading) CircularProgressIndicator()
+                        if (photoOcrText.isNotBlank()) {
+                            Text("النص المستخرج — راجعه وصحّح أي أخطاء قبل التصحيح:", color = Cyan, fontWeight = FontWeight.SemiBold)
+                            Text(photoOcrText, color = fg, fontSize = 13.sp)
+                            Text(
+                                if (photoOcrConfidence >= 45) "وضوح القراءة الآلية: ${photoOcrConfidence}% — راجع النص يدويًا."
+                                else "القراءة غير واثقة (${photoOcrConfidence}%). لا تعتمد عليها قبل مراجعة النص.",
+                                color = Gold,
+                                fontSize = 12.sp
+                            )
+                            OutlinedButton(onClick = {
+                                essayEvaluation = if (EssayAnswerEvaluator.normalizeWords(essayReference).size >= 3)
+                                    EssayAnswerEvaluator.evaluate(essayReference, essayDraft) else null
+                            }, modifier = Modifier.fillMaxWidth(), enabled = EssayAnswerEvaluator.normalizeWords(essayReference).size >= 3) {
+                                Text("تصحيح النص المستخرج وفق النموذج")
+                            }
+                        }
                         TextButton(onClick = {
                             essayPhoto = null
                             essayPhotoBitmap = null
@@ -604,7 +676,7 @@ private fun PdfScreen(panel: Color, fg: Color, click: () -> Unit) {
                         Text("تعذر عرض الصورة المختارة. جرّب صورة أخرى.", color = Gold, fontSize = 12.sp)
                     }
                 }
-                Text("تنبيه: اختيار الصف والفصل ينظم إعداداتك فقط ولا يثبت مطابقة الملف للمنهج. التدريب والتصحيح الموضوعي للاختيار من متعدد يعملان محليًا دون اشتراك. يمكن إرفاق صورة الحل وحفظها، لكن قراءة خط اليد من الصورة وتصحيحها تلقائيًا غير متاحين حاليًا.", color = Gold, fontSize = 12.sp)
+                Text("التصحيح يعمل دون اشتراك أو إرسال بيانات للخارج. الاختيار من متعدد يُصحح بمفتاح الإجابة، والمقالي يعتمد على نموذج الإجابة الذي تدخله. قراءة الصور تتم محليًا وقد تخطئ مع خط اليد؛ راجع النص المستخرج قبل اعتماد مؤشر التغطية.", color = Gold, fontSize = 12.sp)
             }
         }
     }
