@@ -1088,7 +1088,7 @@ object StarterQuestionBank {
         }
         return data.filter {
             it.grade==grade && it.system==system && it.subject in subjectAliases &&
-                (it.track==track || it.track=="عام" || (track=="علمي رياضة" && it.track=="علمي علوم" && subject in listOf("الفيزياء","الكيمياء")))
+                (it.track==track || it.track=="عام")
         }
     }
 }
