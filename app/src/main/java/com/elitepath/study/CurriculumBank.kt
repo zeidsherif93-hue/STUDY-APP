@@ -14,6 +14,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -32,7 +33,9 @@ data class BankQuestion(
     val correctIndex: Int = -1, val explanation: String = "", val modelAnswer: String = "",
     val acceptedMethods: List<String> = emptyList(), val rubric: List<String> = emptyList(),
     val sourceLabel: String, val sourceYear: String,
-    val section: String = "", val chapter: String = "", val lesson: String = ""
+    val section: String = "", val chapter: String = "", val lesson: String = "",
+    // Drawable resource name for a question-specific diagram; blank means no diagram.
+    val diagramResourceName: String = ""
 )
 
 object CurriculumCatalog {
@@ -1106,7 +1109,9 @@ fun SmartStudyScreen(panel:Color,fg:Color,click:()->Unit,grade:String,system:Str
     var selectedLesson by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf("الكل") }
     var active by remember { mutableStateOf<BankQuestion?>(null) }
+    var activeIndex by remember { mutableIntStateOf(0) }
     var selected by remember { mutableIntStateOf(-1) }
+    var answerConfirmed by remember { mutableStateOf(false) }
     var answer by remember { mutableStateOf("") }
     var setup by remember { mutableStateOf(grade.isBlank()) }
     val context = LocalContext.current
@@ -1140,6 +1145,18 @@ fun SmartStudyScreen(panel:Color,fg:Color,click:()->Unit,grade:String,system:Str
     var essayAnsweredCount by remember(progressKey) { mutableIntStateOf(progressPrefs.getInt(progressKey + "_essay_answered", 0)) }
     var essayDone by remember(progressKey, active?.id) { mutableStateOf(active?.let { progressPrefs.getBoolean(progressKey + "_essay_done_" + it.id, false) } ?: false) }
     val shown=when(filter){"اختيار من متعدد"->locationBank.filter{it.type==BankQuestionType.MCQ};"مقالي"->locationBank.filter{it.type==BankQuestionType.ESSAY};else->locationBank}
+    fun openQuestionAt(index:Int) {
+        val target=shown.getOrNull(index) ?: return
+        activeIndex=index
+        active=target
+        val saved=progressPrefs.getInt(progressKey + "_answer_" + target.id,-1)
+        val draft=progressPrefs.getInt(progressKey + "_draft_" + target.id,-1)
+        selected=if(target.type==BankQuestionType.MCQ) { if(draft>=0) draft else saved } else -1
+        answerConfirmed=target.type==BankQuestionType.MCQ && saved>=0 && draft<0
+        answer=progressPrefs.getString(progressKey + "_essay_" + target.id,"") ?: ""
+        answerPhoto=null
+        photoMessage=null
+    }
     Card(colors=CardDefaults.cardColors(containerColor=panel),shape=RoundedCornerShape(26.dp),elevation=CardDefaults.cardElevation(defaultElevation=4.dp)) {
         Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
             Box(
@@ -1307,38 +1324,54 @@ fun SmartStudyScreen(panel:Color,fg:Color,click:()->Unit,grade:String,system:Str
                             }
                         }
                     }
-                    shown.forEach { q -> OutlinedButton(onClick={click();active=q;selected=progressPrefs.getInt(progressKey + "_answer_" + q.id,-1);answer=progressPrefs.getString(progressKey + "_essay_" + q.id, "") ?: "";answerPhoto=null;photoMessage=null},modifier=Modifier.fillMaxWidth()) { Column(Modifier.fillMaxWidth(),horizontalAlignment=Alignment.Start) { Text(if(q.type==BankQuestionType.MCQ)"اختيار من متعدد" else "سؤال مقالي",fontWeight=FontWeight.Bold);Text(q.prompt,maxLines=2) } } }
+                    shown.forEachIndexed { index,q -> OutlinedButton(onClick={click();openQuestionAt(index)},modifier=Modifier.fillMaxWidth()) { Column(Modifier.fillMaxWidth(),horizontalAlignment=Alignment.Start) { Text("السؤال ${index+1}  •  "+(if(q.type==BankQuestionType.MCQ)"اختيار من متعدد" else "مقالي"),fontWeight=FontWeight.Bold);Text(q.prompt,maxLines=2) } } }
                 } else {
                     val q=active!!
+                    Row(horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically,modifier=Modifier.fillMaxWidth()) {
+                        Text("السؤال ${activeIndex+1} من ${shown.size}",color=Color(0xFFFFD27D),fontWeight=FontWeight.Bold,fontSize=13.sp)
+                        TextButton(onClick={click();active=null;selected=-1;answerConfirmed=false;answer=""}) { Text("قائمة الأسئلة") }
+                    }
+                    LinearProgressIndicator(progress={if(shown.isEmpty()) 0f else (activeIndex+1).toFloat()/shown.size},modifier=Modifier.fillMaxWidth(),color=Color(0xFFFFC76A))
                     Text(q.prompt,color=fg,fontSize=17.sp,fontWeight=FontWeight.SemiBold)
+                    if(q.diagramResourceName.isNotBlank()) {
+                        val diagramId=context.resources.getIdentifier(q.diagramResourceName,"drawable",context.packageName)
+                        if(diagramId!=0) {
+                            Image(painter=painterResource(diagramId),contentDescription="رسم توضيحي مرتبط بالسؤال",modifier=Modifier.fillMaxWidth().heightIn(max=260.dp),contentScale=ContentScale.Fit)
+                        } else {
+                            Text("الرسم المرتبط بالسؤال غير مرفق في موارد هذا الإصدار.",color=Color(0xFFFFC76A),fontSize=11.sp)
+                        }
+                    }
                     if(q.type==BankQuestionType.MCQ) {
                         q.options.forEachIndexed { i,opt -> Row(verticalAlignment=Alignment.CenterVertically){RadioButton(selected==i,onClick={
-                            if(selected!=i) {
-                                val storedAnswer = progressPrefs.getInt(progressKey + "_answer_" + q.id,-1)
-                                val legacyFlagKey = progressKey + "_legacy_unknown_" + q.id
-                                val isLegacyUnknown = progressPrefs.getBoolean(legacyFlagKey,false) ||
-                                    (storedAnswer < 0 && progressPrefs.getBoolean(progressKey + "_q_" + q.id,false))
-                                if (isLegacyUnknown) progressPrefs.edit().putBoolean(legacyFlagKey,true).apply()
-                                val previous = when {
-                                    isLegacyUnknown -> -2
-                                    storedAnswer >= 0 -> storedAnswer
-                                    else -> null
-                                }
-                                val updated = McqProgressTracker.record(McqProgress(answeredCount,correctCount),previous,i,q.correctIndex)
-                                answeredCount = updated.answeredCount
-                                correctCount = updated.correctCount
-                                selected=i
-                                progressPrefs.edit()
-                                    .putInt(progressKey + "_answer_" + q.id,i)
-                                    .putInt(progressKey+"_answered",answeredCount)
-                                    .putInt(progressKey+"_correct",correctCount).apply()
-                            }
+                            selected=i
+                            answerConfirmed=false
+                            progressPrefs.edit().putInt(progressKey + "_draft_" + q.id,i).apply()
                         });Text(opt,color=fg)} }
-                        if(selected>=0){
- Text(if(selected==q.correctIndex) "إجابة صحيحة" else "إجابة غير صحيحة",color=if(selected==q.correctIndex)Color(0xFF55D6C2) else Color(0xFFFF6B6B),fontWeight=FontWeight.Bold)
- Text("الإجابة الصحيحة: "+q.options[q.correctIndex],color=Color(0xFF55D6C2),fontWeight=FontWeight.SemiBold)
- Text(if(q.explanation.isNotBlank()) "التفسير: "+q.explanation else "لا يتوفر تفسير موثق لهذا السؤال بعد.",color=fg,fontSize=13.sp)
-}
+                        Button(onClick={
+                            if(selected>=0) {
+                                val storedAnswer=progressPrefs.getInt(progressKey + "_answer_" + q.id,-1)
+                                val legacyFlagKey=progressKey + "_legacy_unknown_" + q.id
+                                val isLegacyUnknown=progressPrefs.getBoolean(legacyFlagKey,false) || (storedAnswer<0 && progressPrefs.getBoolean(progressKey + "_q_" + q.id,false))
+                                if(isLegacyUnknown) progressPrefs.edit().putBoolean(legacyFlagKey,true).apply()
+                                val previous=when { isLegacyUnknown -> -2; storedAnswer>=0 -> storedAnswer; else -> null }
+                                val updated=McqProgressTracker.record(McqProgress(answeredCount,correctCount),previous,selected,q.correctIndex)
+                                answeredCount=updated.answeredCount
+                                correctCount=updated.correctCount
+                                progressPrefs.edit().putInt(progressKey + "_answer_" + q.id,selected)
+                                    .remove(progressKey + "_draft_" + q.id)
+                                    .putInt(progressKey+"_answered",answeredCount).putInt(progressKey+"_correct",correctCount).apply()
+                                answerConfirmed=true
+                            }
+                        },enabled=selected>=0,modifier=Modifier.fillMaxWidth()) { Text(if(answerConfirmed) "تأكيد الإجابة مرة أخرى" else "تأكيد الإجابة") }
+                        if(answerConfirmed) {
+                            Card(colors=CardDefaults.cardColors(containerColor=if(selected==q.correctIndex) Color(0xFF164A40) else Color(0xFF542F36)),shape=RoundedCornerShape(14.dp)) {
+                                Column(Modifier.fillMaxWidth().padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                                    Text(if(selected==q.correctIndex) "✓ إجابة صحيحة" else "✕ إجابة غير صحيحة",color=Color.White,fontWeight=FontWeight.Bold,fontSize=16.sp)
+                                    Text("الإجابة الصحيحة: "+q.options.getOrNull(q.correctIndex).orEmpty(),color=Color(0xFFFFD27D),fontWeight=FontWeight.SemiBold)
+                                    Text(if(q.explanation.isNotBlank()) "ليه؟ "+q.explanation else "لا يتوفر تفسير موثق لهذا السؤال بعد.",color=Color.White,fontSize=13.sp)
+                                }
+                            }
+                        }
                     } else {
                         OutlinedTextField(value=answer,onValueChange={answer=it;progressPrefs.edit().putString(progressKey + "_essay_" + q.id,it).apply()},modifier=Modifier.fillMaxWidth().heightIn(min=120.dp),label={Text("اكتب إجابتك")})
                         OutlinedButton(onClick={answerPhotoPicker.launch(arrayOf("image/*"))},modifier=Modifier.fillMaxWidth(),enabled=!photoBusy){Text("رفع صورة الحل من المعرض")}
@@ -1357,7 +1390,8 @@ fun SmartStudyScreen(panel:Color,fg:Color,click:()->Unit,grade:String,system:Str
                             },modifier=Modifier.fillMaxWidth(),enabled=!photoBusy){Text("استخراج النص من الصورة")}
                         }
                         photoMessage?.let { Text(it,color=Color(0xFFFFC76A),fontSize=12.sp) }
-                        if(answer.isNotBlank()){val result=EssayAnswerEvaluator.evaluate(q.modelAnswer,q.acceptedMethods,q.rubric,answer);Text(result.assessmentLabel,color=Color(0xFFFFC76A),fontWeight=FontWeight.Bold,fontSize=12.sp);Text("أقرب إجابة مرجعية: "+(if(result.bestReferenceIndex==0) "النموذج الأساسي" else "الحل البديل رقم "+result.bestReferenceIndex),color=fg,fontSize=12.sp);Text("مؤشر تشابه لغوي مبدئي: "+result.coveragePercent+"% — ليس درجة امتحان أو حكمًا نهائيًا على المعنى.",color=fg.copy(alpha=.78f),fontSize=11.sp);Text("عدد الكلمات المقروءة: "+result.answerWordCount,color=fg,fontSize=11.sp);if(result.structureFeedback.isNotEmpty()){Text("ملاحظات لتحسين بناء الإجابة:",color=Color(0xFFFFC76A),fontWeight=FontWeight.Bold,fontSize=12.sp);result.structureFeedback.forEach { note -> Text("• "+note,color=fg,fontSize=12.sp) }};if(result.totalCriteria>0){Text("عناصر المراجعة التي ظهرت في إجابتك: "+result.matchedCriteria+" من "+result.totalCriteria,color=Color(0xFFFFC76A),fontSize=12.sp);if(result.missingCriteria.isNotEmpty())Text("راجع هذه العناصر: "+result.missingCriteria.joinToString(" • "),color=fg,fontSize=12.sp)};Text("نموذج الإجابة: "+q.modelAnswer,color=fg,fontSize=13.sp);Text("حلول بديلة مقبولة عند توثيقها: "+q.acceptedMethods.joinToString(" • ").ifBlank { "لا توجد حلول بديلة موثقة لهذا السؤال" },color=fg,fontSize=12.sp);Text("عناصر التقييم: "+q.rubric.joinToString(" • "),color=fg,fontSize=12.sp)}
+                        Button(onClick={answerConfirmed=true},enabled=answer.isNotBlank(),modifier=Modifier.fillMaxWidth()) { Text("تأكيد الإجابة ومراجعتها") }
+                        if(answerConfirmed && answer.isNotBlank()){val result=EssayAnswerEvaluator.evaluate(q.modelAnswer,q.acceptedMethods,q.rubric,answer);Text(result.assessmentLabel,color=Color(0xFFFFC76A),fontWeight=FontWeight.Bold,fontSize=12.sp);Text("أقرب إجابة مرجعية: "+(if(result.bestReferenceIndex==0) "النموذج الأساسي" else "الحل البديل رقم "+result.bestReferenceIndex),color=fg,fontSize=12.sp);Text("مؤشر تشابه لغوي مبدئي: "+result.coveragePercent+"% — ليس درجة امتحان أو حكمًا نهائيًا على المعنى.",color=fg.copy(alpha=.78f),fontSize=11.sp);Text("عدد الكلمات المقروءة: "+result.answerWordCount,color=fg,fontSize=11.sp);if(result.structureFeedback.isNotEmpty()){Text("ملاحظات لتحسين بناء الإجابة:",color=Color(0xFFFFC76A),fontWeight=FontWeight.Bold,fontSize=12.sp);result.structureFeedback.forEach { note -> Text("• "+note,color=fg,fontSize=12.sp) }};if(result.totalCriteria>0){Text("عناصر المراجعة التي ظهرت في إجابتك: "+result.matchedCriteria+" من "+result.totalCriteria,color=Color(0xFFFFC76A),fontSize=12.sp);if(result.missingCriteria.isNotEmpty())Text("راجع هذه العناصر: "+result.missingCriteria.joinToString(" • "),color=fg,fontSize=12.sp)};Text("نموذج الإجابة: "+q.modelAnswer,color=fg,fontSize=13.sp);Text("حلول بديلة مقبولة عند توثيقها: "+q.acceptedMethods.joinToString(" • ").ifBlank { "لا توجد حلول بديلة موثقة لهذا السؤال" },color=fg,fontSize=12.sp);Text("عناصر التقييم: "+q.rubric.joinToString(" • "),color=fg,fontSize=12.sp)}
                     }
                     if(q.type==BankQuestionType.ESSAY) {
                         OutlinedButton(onClick={
@@ -1367,14 +1401,17 @@ fun SmartStudyScreen(panel:Color,fg:Color,click:()->Unit,grade:String,system:Str
                                 progressPrefs.edit().putBoolean(doneKey,true).putInt(progressKey + "_essay_answered",essayAnsweredCount).apply()
                                 essayDone = true
                             }
-                        },enabled=answer.isNotBlank() && !essayDone,modifier=Modifier.fillMaxWidth()) {
+                        },enabled=answer.isNotBlank() && answerConfirmed && !essayDone,modifier=Modifier.fillMaxWidth()) {
                             Text(if(essayDone) "تم حفظ الإجابة كمكتملة" else "حفظ الإجابة كمكتملة")
                         }
                     }
                     Text("المصدر: "+q.sourceLabel+" • "+q.sourceYear,color=fg.copy(alpha=.65f),fontSize=11.sp)
-                    OutlinedButton(onClick={active=null;selected=-1;answer="";answerPhoto=null;photoMessage=null},modifier=Modifier.fillMaxWidth()){Text("العودة للأسئلة")}
+                    Row(horizontalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.fillMaxWidth()) {
+                        OutlinedButton(onClick={click();if(activeIndex>0) openQuestionAt(activeIndex-1) else {active=null;selected=-1;answerConfirmed=false}},enabled=activeIndex>0,modifier=Modifier.weight(1f)){Text("السابق")}
+                        Button(onClick={click();if(activeIndex<shown.lastIndex) openQuestionAt(activeIndex+1) else {active=null;selected=-1;answerConfirmed=false}},modifier=Modifier.weight(1f)){Text(if(activeIndex<shown.lastIndex) "التالي" else "إنهاء")}
+                    }
                 }
-                Text("الهدف المبدئي لكل مادة: 50 اختيارًا + 20 مقاليًا. العدد المعروض هو ما أُضيف ورُوجع فعليًا، وقد يختلف حسب المادة والصف.",color=fg.copy(alpha=.65f),fontSize=11.sp)
+                Text("نظام الأسئلة: شرائح متتابعة مع السابق والتالي، والعودة للسؤال، وتأكيد الإجابة قبل عرض التصحيح. العدد المعروض هو ما أُضيف ورُوجع فعليًا.",color=fg.copy(alpha=.65f),fontSize=11.sp)
             }
         }
     }
