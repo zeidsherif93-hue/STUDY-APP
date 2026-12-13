@@ -63,11 +63,11 @@ class CurriculumCatalogTest {
     fun targetCountsAreGoalsNotClaimsAboutCurrentCoverage() {
         assertEquals(50, StarterQuestionBank.TARGET_MCQ)
         assertEquals(20, StarterQuestionBank.TARGET_ESSAY)
-        val arabic = StarterQuestionBank.forSubject(
-            "الثالث الثانوي", "التعليم العام", "علمي علوم", "اللغة العربية"
+        val history = StarterQuestionBank.forSubject(
+            "الثالث الثانوي", "التعليم العام", "أدبي", "التاريخ"
         )
-        assertTrue(arabic.count { it.type == BankQuestionType.MCQ } < StarterQuestionBank.TARGET_MCQ)
-        assertTrue(arabic.count { it.type == BankQuestionType.ESSAY } < StarterQuestionBank.TARGET_ESSAY)
+        assertTrue(history.count { it.type == BankQuestionType.MCQ } < StarterQuestionBank.TARGET_MCQ)
+        assertTrue(history.count { it.type == BankQuestionType.ESSAY } < StarterQuestionBank.TARGET_ESSAY)
     }
 
     @Test
