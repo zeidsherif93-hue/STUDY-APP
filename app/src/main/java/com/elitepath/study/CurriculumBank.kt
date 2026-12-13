@@ -121,7 +121,36 @@ object CurriculumCatalog {
         )
         return listOf("اللغة العربية","اللغة الإنجليزية","الرياضيات","العلوم المتكاملة","التاريخ المصري","الفلسفة والمنطق","التربية الدينية")
     }
+
+    fun mapFor(grade: String, system: String, track: String): CurriculumMap {
+        val selected = subjects(grade, system, track)
+        val pathways = tracks(system, grade)
+        val siblingLists = pathways.map { subjects(grade, system, it) }
+        val common = if (siblingLists.isEmpty()) emptyList()
+            else selected.filter { subject -> siblingLists.all { subject in it } }
+        val nonExam = selected.filter { it.contains("(غير مضافة)") || it.contains("(نشاط)") }
+        val pathway = selected.filter { it !in common && it !in nonExam }
+        return CurriculumMap(
+            grade = grade,
+            system = system,
+            track = track,
+            commonSubjects = common,
+            pathwaySubjects = pathway,
+            nonExamSubjects = nonExam,
+            listedSubjects = selected
+        )
+    }
 }
+
+data class CurriculumMap(
+    val grade: String,
+    val system: String,
+    val track: String,
+    val commonSubjects: List<String>,
+    val pathwaySubjects: List<String>,
+    val nonExamSubjects: List<String>,
+    val listedSubjects: List<String>
+)
 
 object StarterQuestionBank {
     const val TARGET_MCQ = 50
@@ -290,6 +319,16 @@ fun SmartStudyScreen(panel:Color,fg:Color,click:()->Unit,grade:String,system:Str
             Text("المسار / الشعبة: "+track,color=Color(0xFFFFC76A),fontWeight=FontWeight.SemiBold)
             HorizontalDivider()
             Text("المواد الدراسية",color=fg,fontWeight=FontWeight.Bold)
+            val curriculumMap = remember(grade, system, track) { CurriculumCatalog.mapFor(grade, system, track) }
+            Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF173B4A).copy(alpha=.48f)),shape=RoundedCornerShape(16.dp)) {
+                Column(Modifier.fillMaxWidth().padding(12.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                    Text("خريطة المسار الدراسي",color=Color(0xFFFFD27D),fontWeight=FontWeight.Bold)
+                    Text("المشتركة بين المسارات: ${curriculumMap.commonSubjects.joinToString(" • ").ifBlank { "لا توجد مواد مشتركة محددة" }}",color=Color.White,fontSize=12.sp)
+                    Text("مواد المسار: ${curriculumMap.pathwaySubjects.joinToString(" • ").ifBlank { "لا توجد مواد تخصصية منفصلة" }}",color=Color.White,fontSize=12.sp)
+                    if(curriculumMap.nonExamSubjects.isNotEmpty()) Text("أنشطة أو مواد موضحة بأنها غير مضافة: ${curriculumMap.nonExamSubjects.joinToString(" • ")}",color=Color(0xFFFFD27D),fontSize=12.sp)
+                    Text("القائمة المعروضة إرشادية وتحتاج مطابقة دورية مع آخر نشرة رسمية للوزارة أو القطاع الأزهري.",color=Color.White.copy(alpha=.78f),fontSize=10.sp)
+                }
+            }
             subjects.chunked(2).forEach { pair ->
                 Row(horizontalArrangement=Arrangement.spacedBy(6.dp),modifier=Modifier.fillMaxWidth()) {
                     pair.forEach { name -> FilterChip(selected=subject==name,onClick={click();subject=name;active=null;answer="";selected=-1},label={Text(name)},modifier=Modifier.weight(1f)) }
