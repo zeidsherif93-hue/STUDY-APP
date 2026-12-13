@@ -91,9 +91,14 @@ private fun StudyApp() {
     }
     val prefs = remember { context.getSharedPreferences("study_settings", 0) }
     val academicPrefs = remember { context.getSharedPreferences("study_academic", 0) }
-    var selectedGrade by remember { mutableStateOf(academicPrefs.getString("grade", "") ?: "") }
-    var selectedSystem by remember { mutableStateOf(academicPrefs.getString("system", "التعليم العام") ?: "التعليم العام") }
-    var selectedTrack by remember { mutableStateOf(academicPrefs.getString("track", "عام") ?: "عام") }
+    val savedSystem = academicPrefs.getString("system", "التعليم العام") ?: "التعليم العام"
+    val initialSystem = savedSystem.takeIf { it in CurriculumCatalog.systems } ?: "التعليم العام"
+    val savedTrack = academicPrefs.getString("track", "") ?: ""
+    val initialTrack = savedTrack.takeIf { it in CurriculumCatalog.tracks(initialSystem, "السادس الثانوي") }
+        ?: CurriculumCatalog.tracks(initialSystem, "السادس الثانوي").first()
+    var selectedGrade by remember { mutableStateOf("السادس الثانوي") }
+    var selectedSystem by remember { mutableStateOf(initialSystem) }
+    var selectedTrack by remember { mutableStateOf(initialTrack) }
     fun saveAcademic(grade: String, system: String, track: String) {
         selectedGrade = grade
         selectedSystem = system
@@ -959,11 +964,11 @@ private fun SettingsScreen(panel: Color, fg: Color, updateStatus: String, update
                 },
                 modifier = Modifier.fillMaxWidth()
             ) { Text("إدارة نشر تحديث للطلاب • صلاحية المالك مطلوبة") }
-            Text("يفتح صفحة النشر الرسمية. يلزم تسجيل الدخول بحساب لديه صلاحية الكتابة على المستودع؛ GitHub هو الذي يتحقق من صلاحية المالك ولا يوجد مفتاح سري داخل التطبيق.", color = fg.copy(alpha = 0.72f), fontSize = 11.sp)
+            Text("للنشر أو التراجع: افتح صفحة GitHub وسجّل الدخول بحساب المالك، ثم اختر Run workflow. النشر والاستضافة العامة مجانيان ضمن حدود GitHub المجانية. لا توجد مفاتيح إدارة داخل التطبيق.", color = fg.copy(alpha = 0.72f), fontSize = 11.sp)
             HorizontalDivider()
             Text("اللغة الحالية: العربية", color = fg)
             Text("صلاحيات إدارة التطبيقات والإشعارات ستحتاج موافقة صريحة، وتخضع لحدود نظام Android.", color = fg, fontSize = 13.sp)
-            Text("STUDY SPACE • 0.9.9", color = Gold, fontSize = 12.sp)
+            Text("STUDY SPACE • ${BuildConfig.VERSION_NAME}", color = Gold, fontSize = 12.sp)
         }
     }
 }
