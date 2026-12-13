@@ -1265,7 +1265,7 @@ fun SmartStudyScreen(panel:Color,fg:Color,click:()->Unit,grade:String,system:Str
                         " اختيار من متعدد، "+bank.count { it.type==BankQuestionType.ESSAY }+"/"+StarterQuestionBank.TARGET_ESSAY+" مقالي",
                     color=Color(0xFFFFC76A),fontWeight=FontWeight.Bold
                 )
-                if (grade == "الثالث الثانوي" && system == "التعليم العام" && subject == "الأحياء") {
+                if (grade == "السادس الثانوي" && system == "التعليم العام" && subject == "الأحياء") {
                     Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF174B43)),shape=RoundedCornerShape(14.dp)) {
                         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement=Arrangement.spacedBy(4.dp)) {
                             Text("الأحياء وعلوم الأرض",color=Color(0xFFFFD27D),fontWeight=FontWeight.Bold)
@@ -1347,10 +1347,10 @@ fun SmartStudyScreen(panel:Color,fg:Color,click:()->Unit,grade:String,system:Str
                 if(active==null) {
                     if(shown.isEmpty()) {
                         Text(
-                            "لا توجد أسئلة متاحة لهذا الاختيار حاليًا. اختر مادة أو فرعًا آخر، وسيظهر هنا فقط ما أُضيف بالفعل مع بيان مصدره.",
+                            if (system == "التعليم الأزهري") "بنك أسئلة الأزهر لهذا الصف قيد الإعداد والتحقق من الكتب الرسمية. لن نعرض أسئلة من منهج التعليم العام على أنها أسئلة أزهرية." else "لا توجد أسئلة متاحة لهذا الاختيار حاليًا. اختر مادة أو فرعًا آخر، وسيظهر هنا فقط ما أُضيف بالفعل مع بيان مصدره.",
                             color=Color(0xFFFFC76A),fontSize=13.sp
                         )
-                        if (grade == "الثالث الثانوي" && system == "التعليم العام") {
+                        if (grade == "السادس الثانوي" && system == "التعليم العام") {
                             Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF173B4A).copy(alpha=.82f)),shape=RoundedCornerShape(16.dp)) {
                                 Column(Modifier.fillMaxWidth().padding(13.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
                                     Text("مصادر الامتحانات الأصلية",color=Color(0xFFFFD27D),fontWeight=FontWeight.Bold,fontSize=16.sp)
