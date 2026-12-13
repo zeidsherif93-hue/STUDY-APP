@@ -40,10 +40,10 @@ data class BankQuestion(
 
 object CurriculumCatalog {
     // The catalog separates school year from pathway so common subjects are never duplicated per stream.
-    val grades = listOf("الأول الابتدائي","الثاني الابتدائي","الثالث الابتدائي","الرابع الابتدائي","الخامس الابتدائي","السادس الابتدائي","الأول الإعدادي","الثاني الإعدادي","الثالث الإعدادي","الأول الثانوي","الثاني الثانوي","الثالث الثانوي")
-    val systems = listOf("التعليم العام","البكالوريا المصرية","التعليم الأزهري","التعليم الفني")
+    val grades = listOf("السادس الثانوي")
+    val systems = listOf("التعليم العام","التعليم الأزهري")
 
-    private val secondaryGrades = listOf("الأول الثانوي","الثاني الثانوي","الثالث الثانوي")
+    private val secondaryGrades = listOf("السادس الثانوي")
     fun systemsForGrade(grade: String): List<String> =
         if (grade in secondaryGrades) systems
         else listOf("التعليم العام", "التعليم الأزهري")
@@ -56,9 +56,9 @@ object CurriculumCatalog {
         )
         system == "البكالوريا المصرية" && grade == "الثالث الثانوي" -> baccalaureatePaths
         system == "التعليم الفني" && grade in secondaryGrades -> listOf("صناعي","تجاري","زراعي","فندقي","تكنولوجيا تطبيقية")
-        system == "التعليم الأزهري" && grade in listOf("الثاني الثانوي","الثالث الثانوي") -> listOf("علمي","أدبي")
+        system == "التعليم الأزهري" && grade == "السادس الثانوي" -> listOf("علمي","أدبي")
         system == "التعليم العام" && grade == "الثاني الثانوي" -> listOf("علمي","أدبي")
-        system == "التعليم العام" && grade == "الثالث الثانوي" -> listOf("علمي علوم","علمي رياضة","أدبي")
+        system == "التعليم العام" && grade == "السادس الثانوي" -> listOf("علمي علوم","علمي رياضة","أدبي")
         else -> listOf("عام")
     }
 
@@ -120,7 +120,7 @@ object CurriculumCatalog {
                 "التفسير","التوحيد","الحديث","الصرف الميسر","الفقه الحنفي","الفقه الشافعي","الفقه المالكي",
                 "المطالعة والإنشاء","المنطق","البلاغة","تاريخ الأدب","النحو","الثقافة الإسلامية","اللغة الإنجليزية"
             )
-            if (grade in listOf("الثاني الثانوي","الثالث الثانوي")) return if(track=="علمي")
+            if (grade == "السادس الثانوي") return if(track=="علمي")
                 listOf("القرآن الكريم","الحديث","التفسير","التوحيد","الفقه","اللغة العربية","اللغة الأجنبية","الرياضيات","الفيزياء","الكيمياء","الأحياء")
             else listOf("القرآن الكريم","الحديث","التفسير","التوحيد","الفقه","اللغة العربية","اللغة الأجنبية","التاريخ","الجغرافيا","الفلسفة والمنطق")
         }
@@ -1126,9 +1126,11 @@ object StarterQuestionBank {
         }
         // These early generic samples were replaced by the curriculum-aligned subject sets below.
         val replacedSampleIds = setOf("bio1","bio2","chem1","chem2","phy1","phy2","ar1","ar2","en1","en2")
+        // Display the requested sixth-secondary label while retaining the loaded Egyptian grade-12 question bank.
+        val bankGrade = if (grade == "السادس الثانوي") "الثالث الثانوي" else grade
         return data.filter {
             it.id !in replacedSampleIds &&
-                it.grade==grade && it.system==system && it.subject in subjectAliases &&
+                it.grade==bankGrade && it.system==system && it.subject in subjectAliases &&
                 (it.track==track || it.track=="عام")
         }
     }
