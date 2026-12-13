@@ -40,4 +40,26 @@ class EssayAnswerEvaluatorTest {
         assertEquals(0, result.coveragePercent)
         assertTrue(result.missingTerms.isNotEmpty())
     }
+    @Test
+    fun evaluatesRubricItemsAsTransparentChecklist() {
+        val result = EssayAnswerEvaluator.evaluate(
+            "ينفصل شريطا DNA ويعمل كل شريط قالبا لتكوين شريط مكمل",
+            listOf("التضاعف شبه المحافظ"),
+            listOf("انفصال الشريطين", "تكوين شريط مكمل", "تكون نسختين"),
+            "ينفصل شريطا DNA ثم يتكون شريط مكمل"
+        )
+        assertEquals(2, result.matchedCriteria)
+        assertEquals(3, result.totalCriteria)
+        assertTrue(result.missingCriteria.contains("تكون نسختين"))
+    }
+
+    @Test
+    fun lightArabicAffixesDoNotPreventTermMatching() {
+        val result = EssayAnswerEvaluator.evaluate(
+            "انتقال المعلومات الوراثية بين الخلايا",
+            "وتنتقل المعلومات الوراثية للخلايا"
+        )
+        assertTrue(result.matchedTerms >= 2)
+    }
+
 }
