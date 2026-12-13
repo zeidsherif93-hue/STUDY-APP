@@ -151,13 +151,13 @@ private fun StudyApp() {
     val fg = if (dark) Color.White else Color(0xFF172033)
     MaterialTheme(colorScheme = if (dark) darkColorScheme(primary = Cyan, secondary = Gold, background = bg, surface = panel) else lightColorScheme(primary = Color(0xFF087F78), background = bg, surface = panel)) {
         Scaffold(containerColor = bg, bottomBar = {
-            NavigationBar(containerColor = panel) {
-                NavigationBarItem(page == 0, { playClick(); page = 0 }, icon = { Icon(Icons.Default.CenterFocusStrong, null) }, label = { Text("التركيز") })
-                NavigationBarItem(page == 1, { playClick(); page = 1 }, icon = { Icon(Icons.Default.AutoAwesome, null) }, label = { Text("المذاكرة الذكية") })
-                NavigationBarItem(page == 2, { playClick(); page = 2 }, icon = { Icon(Icons.Default.Settings, null) }, label = { Text("الإعدادات") })
+            NavigationBar(containerColor = panel, tonalElevation = 8.dp, windowInsets = NavigationBarDefaults.windowInsets) {
+                NavigationBarItem(page == 0, { playClick(); page = 0 }, icon = { Icon(Icons.Default.CenterFocusStrong, null) }, label = { Text("التركيز", fontWeight = if (page == 0) FontWeight.Bold else FontWeight.Medium) }, colors = NavigationBarItemDefaults.colors(selectedIconColor = Gold, selectedTextColor = Gold, indicatorColor = Cyan.copy(alpha = 0.16f), unselectedIconColor = fg.copy(alpha = 0.65f), unselectedTextColor = fg.copy(alpha = 0.65f)))
+                NavigationBarItem(page == 1, { playClick(); page = 1 }, icon = { Icon(Icons.Default.AutoAwesome, null) }, label = { Text("المذاكرة الذكية", fontWeight = if (page == 1) FontWeight.Bold else FontWeight.Medium) }, colors = NavigationBarItemDefaults.colors(selectedIconColor = Gold, selectedTextColor = Gold, indicatorColor = Cyan.copy(alpha = 0.16f), unselectedIconColor = fg.copy(alpha = 0.65f), unselectedTextColor = fg.copy(alpha = 0.65f)))
+                NavigationBarItem(page == 2, { playClick(); page = 2 }, icon = { Icon(Icons.Default.Settings, null) }, label = { Text("الإعدادات", fontWeight = if (page == 2) FontWeight.Bold else FontWeight.Medium) }, colors = NavigationBarItemDefaults.colors(selectedIconColor = Gold, selectedTextColor = Gold, indicatorColor = Cyan.copy(alpha = 0.16f), unselectedIconColor = fg.copy(alpha = 0.65f), unselectedTextColor = fg.copy(alpha = 0.65f)))
             }
         }) { padding ->
-            Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(bg, if (dark) Color(0xFF172B3B) else Color(0xFFE6F0F4)))).padding(padding).verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(bg, if (dark) Color(0xFF172B3B) else Color(0xFFE6F0F4)))).padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Card(
                     colors = CardDefaults.cardColors(containerColor = panel),
                     shape = RoundedCornerShape(26.dp),
@@ -165,13 +165,13 @@ private fun StudyApp() {
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 17.dp),
+                        Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(Color(0xFF24364A), Color(0xFF172331), Color(0xFF263044)))).padding(horizontal = 20.dp, vertical = 20.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Text("STUDY SPACE", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.4.sp)
-                            Text(listOf("التركيز", "المذاكرة الذكية", "الإعدادات")[page], color = fg, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
-                            Text("مساحتك الذكية لإنجاز أفضل", color = fg.copy(alpha = 0.68f), fontSize = 12.sp)
+                            Text("STUDY SPACE", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.8.sp)
+                            Text(listOf("التركيز", "المذاكرة الذكية", "الإعدادات")[page], color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
+                            Text("مساحتك الذكية لإنجاز أفضل", color = Color.White.copy(alpha = 0.72f), fontSize = 12.sp)
                         }
                         Box(
                             Modifier.size(48.dp).background(
