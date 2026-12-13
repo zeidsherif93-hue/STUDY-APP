@@ -671,7 +671,7 @@ private fun PdfScreen(panel: Color, fg: Color, click: () -> Unit) {
                 Box {
                     OutlinedButton(onClick = { click(); gradeExpanded = true }, modifier = Modifier.fillMaxWidth()) { Text(grade) }
                     DropdownMenu(expanded = gradeExpanded, onDismissRequest = { gradeExpanded = false }) {
-                        listOf("الأول الابتدائي", "الثاني الابتدائي", "الثالث الابتدائي", "الرابع الابتدائي", "الخامس الابتدائي", "السادس الابتدائي", "الأول الإعدادي", "الثاني الإعدادي", "الثالث الإعدادي", "الأول الثانوي", "الثاني الثانوي", "الثالث الثانوي").forEach { item ->
+                        CurriculumCatalog.grades.forEach { item ->
                             DropdownMenuItem(text = { Text(item) }, onClick = { click(); grade = item; gradeExpanded = false })
                         }
                     }
@@ -963,8 +963,8 @@ private fun SettingsScreen(panel: Color, fg: Color, updateStatus: String, update
                         .onFailure { Toast.makeText(context, "تعذر فتح صفحة نشر التحديث", Toast.LENGTH_SHORT).show() }
                 },
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("إدارة نشر تحديث للطلاب • صلاحية المالك مطلوبة") }
-            Text("للنشر أو التراجع: افتح صفحة GitHub وسجّل الدخول بحساب المالك، ثم اختر Run workflow. النشر والاستضافة العامة مجانيان ضمن حدود GitHub المجانية. لا توجد مفاتيح إدارة داخل التطبيق.", color = fg.copy(alpha = 0.72f), fontSize = 11.sp)
+            ) { Text("نشر / سحب / استرجاع تحديث للطلاب") }
+            Text("بعد اختبار النسخة على جهاز المالك: افتح إدارة الإصدارات وسجّل الدخول بحساب GitHub الذي يملك صلاحية المستودع، ثم اختر publish للنشر أو rollback لاسترجاع نسخة مستقرة أو withdraw لسحب إصدار معيب. لا تُحفظ بيانات الدخول داخل التطبيق. الإشعارات والتنزيل متاحان عبر صفحة الإصدار العامة، وقد يتطلب تثبيت APK موافقة الطالب.", color = fg.copy(alpha = 0.72f), fontSize = 11.sp)
             HorizontalDivider()
             Text("اللغة الحالية: العربية", color = fg)
             Text("صلاحيات إدارة التطبيقات والإشعارات ستحتاج موافقة صريحة، وتخضع لحدود نظام Android.", color = fg, fontSize = 13.sp)
