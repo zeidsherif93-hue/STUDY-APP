@@ -275,7 +275,7 @@ fun SmartStudyScreen(panel:Color,fg:Color,click:()->Unit,grade:String,system:Str
                             },modifier=Modifier.fillMaxWidth(),enabled=!photoBusy){Text("استخراج النص من الصورة")}
                         }
                         photoMessage?.let { Text(it,color=Color(0xFFFFC76A),fontSize=12.sp) }
-                        if(answer.isNotBlank()){val result=EssayAnswerEvaluator.evaluate(q.modelAnswer+" "+q.acceptedMethods.joinToString(" "),answer);Text("مؤشر تغطية أولي: "+result.coveragePercent+"% — ليس درجة امتحان رسمية.",color=Color(0xFFFFC76A),fontSize=12.sp);Text("نموذج الإجابة: "+q.modelAnswer,color=fg,fontSize=13.sp);Text("طرق وأفكار بديلة: "+q.acceptedMethods.joinToString(" • "),color=fg,fontSize=12.sp);Text("عناصر التقييم: "+q.rubric.joinToString(" • "),color=fg,fontSize=12.sp)}
+                        if(answer.isNotBlank()){val result=EssayAnswerEvaluator.evaluate(q.modelAnswer,q.acceptedMethods,q.rubric,answer);Text("مؤشر تطابق الكلمات: "+result.coveragePercent+"% — مؤشر آلي مبدئي وليس درجة امتحان.",color=Color(0xFFFFC76A),fontSize=12.sp);if(result.totalCriteria>0){Text("عناصر المراجعة التي ظهرت في إجابتك: "+result.matchedCriteria+" من "+result.totalCriteria,color=Color(0xFFFFC76A),fontSize=12.sp);if(result.missingCriteria.isNotEmpty())Text("راجع هذه العناصر: "+result.missingCriteria.joinToString(" • "),color=fg,fontSize=12.sp)};Text("نموذج الإجابة: "+q.modelAnswer,color=fg,fontSize=13.sp);Text("طرق وأفكار بديلة: "+q.acceptedMethods.joinToString(" • "),color=fg,fontSize=12.sp);Text("عناصر التقييم: "+q.rubric.joinToString(" • "),color=fg,fontSize=12.sp)}
                     }
                     if(q.type==BankQuestionType.ESSAY) {
                         OutlinedButton(onClick={
