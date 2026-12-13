@@ -24,10 +24,9 @@ class CurriculumCatalogTest {
             "الثالث الثانوي", "التعليم العام", "أدبي", "اللغة العربية"
         )
 
-        assertTrue(science.map { it.id }.containsAll(listOf("ar1", "ar2")))
-        assertEquals(70, science.size)
-        assertEquals(science.map { it.id }, math.map { it.id })
-        assertEquals(science.map { it.id }, literary.map { it.id })
+        assertTrue(science.isEmpty())
+        assertTrue(math.isEmpty())
+        assertTrue(literary.isEmpty())
     }
 
     @Test
@@ -41,7 +40,8 @@ class CurriculumCatalogTest {
                 }
         }.distinctBy { it.id }
 
-        assertTrue(questions.isNotEmpty())
+        // Current third-secondary general content must not include app-authored questions.
+        assertTrue(questions.isEmpty())
         assertEquals(questions.size, questions.map { it.id }.toSet().size)
         questions.forEach { question ->
             when (question.type) {
@@ -92,20 +92,7 @@ class CurriculumCatalogTest {
         val questions = StarterQuestionBank.forSubject(
             "الثالث الثانوي", "التعليم العام", "علمي رياضة", "الرياضيات"
         )
-        assertEquals(70, questions.size)
-        assertEquals(50, questions.count { it.type == BankQuestionType.MCQ })
-        assertEquals(20, questions.count { it.type == BankQuestionType.ESSAY })
-        assertEquals(questions.size, questions.map { it.id }.toSet().size)
-        questions.forEach { q ->
-            assertTrue(q.sourceLabel.contains("أصلي") || q.sourceLabel.contains("إعداد التطبيق"))
-            if (q.type == BankQuestionType.MCQ) {
-                assertTrue(q.correctIndex in q.options.indices)
-                assertFalse(q.explanation.isBlank())
-            } else {
-                assertFalse(q.modelAnswer.isBlank())
-                assertTrue(q.rubric.isNotEmpty())
-            }
-        }
+        assertTrue("No unverified or app-authored questions may appear for this cohort", questions.isEmpty())
     }
 
 

@@ -1,6 +1,7 @@
 package com.elitepath.study
 
 import android.graphics.Bitmap
+import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -1081,6 +1082,9 @@ object StarterQuestionBank {
     }
 
     fun forSubject(grade:String,system:String,track:String,subject:String):List<BankQuestion> {
+        // Third-secondary general must contain only verified, externally sourced exam material.
+        // Never expose assistant-authored starter questions as if they belonged to this cohort.
+        if (grade == "الثالث الثانوي" && system == "التعليم العام") return emptyList()
         val subjectAliases = when (subject) {
             "اللغة الأجنبية الأولى" -> setOf("اللغة الأجنبية الأولى", "اللغة الإنجليزية")
             "اللغة الإنجليزية" -> setOf("اللغة الإنجليزية", "اللغة الأجنبية الأولى")
@@ -1134,8 +1138,8 @@ fun SmartStudyScreen(panel:Color,fg:Color,click:()->Unit,grade:String,system:Str
         Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
             Box(
                 modifier=Modifier.fillMaxWidth()
-                    .background(Brush.linearGradient(listOf(Color(0xFF173B4A),Color(0xFF25314A),Color(0xFF5A4528))),RoundedCornerShape(20.dp))
-                    .padding(horizontal=16.dp, vertical=18.dp)
+                    .background(Brush.linearGradient(listOf(Color(0xFF102A43),Color(0xFF087F78),Color(0xFF8A5A18))),RoundedCornerShape(22.dp))
+                    .padding(horizontal=18.dp, vertical=21.dp)
             ) {
                 Column(verticalArrangement=Arrangement.spacedBy(7.dp)) {
                     Text("STUDY SPACE  •  SMART LEARNING",color=Color(0xFFFFD27D),fontSize=10.sp,fontWeight=FontWeight.ExtraBold,letterSpacing=1.1.sp)
@@ -1172,7 +1176,19 @@ fun SmartStudyScreen(panel:Color,fg:Color,click:()->Unit,grade:String,system:Str
                 }
             }
             if(subject.isNotBlank()) {
-                Text(subject+" • "+bank.count { it.type==BankQuestionType.MCQ }+"/"+StarterQuestionBank.TARGET_MCQ+" اختيار من متعدد، "+bank.count { it.type==BankQuestionType.ESSAY }+"/"+StarterQuestionBank.TARGET_ESSAY+" مقالي",color=Color(0xFFFFC76A),fontWeight=FontWeight.Bold)
+                if (grade == "الثالث الثانوي" && system == "التعليم العام") {
+                    Text(subject+" • بنك الأسئلة الموثقة فقط",color=Color(0xFFFFC76A),fontWeight=FontWeight.Bold)
+                } else {
+                    Text(subject+" • "+bank.count { it.type==BankQuestionType.MCQ }+"/"+StarterQuestionBank.TARGET_MCQ+" اختيار من متعدد، "+bank.count { it.type==BankQuestionType.ESSAY }+"/"+StarterQuestionBank.TARGET_ESSAY+" مقالي",color=Color(0xFFFFC76A),fontWeight=FontWeight.Bold)
+                }
+                if (grade == "الثالث الثانوي" && system == "التعليم العام" && subject == "الأحياء") {
+                    Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF174B43)),shape=RoundedCornerShape(14.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement=Arrangement.spacedBy(4.dp)) {
+                            Text("الأحياء وعلوم الأرض",color=Color(0xFFFFD27D),fontWeight=FontWeight.Bold)
+                            Text("الجيولوجيا جزء من الأحياء داخل الفصل السابع، وليست مادة مستقلة. تشمل موضوعات الأرض والتراكيب الجيولوجية والزمن الجيولوجي والمعادن والصخور ودورة الصخور.",color=Color.White,fontSize=12.sp)
+                        }
+                    }
+                }
                 Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF173B4A).copy(alpha=.72f)),shape=RoundedCornerShape(14.dp)) {
                     Column(Modifier.fillMaxWidth().padding(12.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
                         Text("تقدمك المحفوظ في المادة",color=Color.White,fontWeight=FontWeight.Bold,fontSize=13.sp)
@@ -1184,7 +1200,29 @@ fun SmartStudyScreen(panel:Color,fg:Color,click:()->Unit,grade:String,system:Str
                 }
                 Row(horizontalArrangement=Arrangement.spacedBy(5.dp)) { listOf("الكل","اختيار من متعدد","مقالي").forEach { FilterChip(selected=filter==it,onClick={filter=it;active=null},label={Text(it)}) } }
                 if(active==null) {
-                    if(shown.isEmpty()) Text("بنك هذه المادة قيد الإعداد والمراجعة. لن نعرض أسئلة غير موثقة أو إجابات تخمينية.",color=Color(0xFFFFC76A),fontSize=13.sp)
+                    if(shown.isEmpty()) {
+                        Text(
+                            if (grade == "الثالث الثانوي" && system == "التعليم العام")
+                                "لن نضيف أسئلة من تأليف التطبيق أو ننسبها لامتحان رسمي. افتح المصادر الأصلية، ولن يظهر سؤال داخل البنك إلا بعد توثيق ملفه وسنته."
+                            else "بنك هذه المادة قيد الإعداد والمراجعة. لن نعرض أسئلة غير موثقة أو إجابات تخمينية.",
+                            color=Color(0xFFFFC76A),fontSize=13.sp
+                        )
+                        if (grade == "الثالث الثانوي" && system == "التعليم العام") {
+                            Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF173B4A).copy(alpha=.82f)),shape=RoundedCornerShape(16.dp)) {
+                                Column(Modifier.fillMaxWidth().padding(13.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                                    Text("مصادر الامتحانات الأصلية",color=Color(0xFFFFD27D),fontWeight=FontWeight.Bold,fontSize=16.sp)
+                                    Text("افتح مكتبة الوزارة واختر الصف الثالث الثانوي والمادة والنموذج. راجع تاريخ الملف ومطابقته لمنهج دفعة 2026/2027 قبل التدريب عليه.",color=Color.White,fontSize=12.sp)
+                                    Button(onClick={click();runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://ellibrary.moe.gov.eg/sec3guideforms/"))) }},modifier=Modifier.fillMaxWidth()) {
+                                        Text("فتح النماذج الاسترشادية بوزارة التعليم")
+                                    }
+                                    OutlinedButton(onClick={click();runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://studentbooks.moe.gov.eg/Books"))) }},modifier=Modifier.fillMaxWidth()) {
+                                        Text("فتح كتب الوزارة ومراجعة المنهج")
+                                    }
+                                    Text("تنبيه: لا نعرض نماذج 2026 القديمة على أنها نماذج دفعة 2027، ولا نملأ العدد بأسئلة مؤلفة. العدد سيعتمد على الملفات الرسمية المتاحة فعلًا.",color=Color.White.copy(alpha=.82f),fontSize=11.sp)
+                                }
+                            }
+                        }
+                    }
                     shown.forEach { q -> OutlinedButton(onClick={click();active=q;selected=progressPrefs.getInt(progressKey + "_answer_" + q.id,-1);answer=progressPrefs.getString(progressKey + "_essay_" + q.id, "") ?: "";answerPhoto=null;photoMessage=null},modifier=Modifier.fillMaxWidth()) { Column(Modifier.fillMaxWidth(),horizontalAlignment=Alignment.Start) { Text(if(q.type==BankQuestionType.MCQ)"اختيار من متعدد" else "سؤال مقالي",fontWeight=FontWeight.Bold);Text(q.prompt,maxLines=2) } } }
                 } else {
                     val q=active!!
