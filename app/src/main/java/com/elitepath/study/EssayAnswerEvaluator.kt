@@ -7,7 +7,9 @@ data class EssayMatchResult(
     val missingTerms: List<String>,
     val matchedCriteria: Int = 0,
     val totalCriteria: Int = 0,
-    val missingCriteria: List<String> = emptyList()
+    val missingCriteria: List<String> = emptyList(),
+    val answerWordCount: Int = 0,
+    val structureFeedback: List<String> = emptyList()
 )
 
 /**
@@ -62,9 +64,23 @@ object EssayAnswerEvaluator {
         answer: String
     ): EssayMatchResult {
         val keyTerms = normalizeWords((listOf(modelAnswer) + acceptedMethods).joinToString(" ")).distinct()
-        val answerTerms = normalizeWords(answer).toSet()
+        val answerWords = normalizeWords(answer)
+        val answerTerms = answerWords.toSet()
         val missing = keyTerms.filterNot { it in answerTerms }
         val matched = keyTerms.size - missing.size
+        val lowerAnswer = answer.lowercase()
+        val hasReasoningLink = listOf("لأن", "لذلك", "بسبب", "نتيجة", "because", "therefore", "since").any { lowerAnswer.contains(it) }
+        val hasEvidenceCue = listOf("مثل", "مثال", "على سبيل المثال", "دليل", "تشير", "for example", "evidence").any { lowerAnswer.contains(it) }
+        val hasConclusionCue = listOf("في الختام", "ختامًا", "وبذلك", "أخيرًا", "in conclusion", "to conclude").any { lowerAnswer.contains(it) }
+        val structureFeedback = buildList {
+            if (answer.isBlank()) add("ابدأ بكتابة إجابتك قبل المراجعة.")
+            else {
+                if (answerWords.size < 20) add("الإجابة قصيرة؛ راجع ما إذا كانت تغطي كل أجزاء المطلوب.")
+                if (!hasReasoningLink) add("إذا كان السؤال يطلب تفسيرًا، أضف رابطًا يوضح السبب أو النتيجة.")
+                if (rubric.isNotEmpty() && !hasEvidenceCue) add("إذا كان المطلوب مناقشة أو تعليلًا، أضف مثالًا أو دليلًا مناسبًا.")
+                if (answerWords.size >= 60 && !hasConclusionCue) add("فكر في إضافة جملة ختامية تلخص النتيجة.")
+            }
+        }
 
         // A criterion is flagged as "covered" only when at least half of its meaningful
         // terms appear. This is a transparent checklist heuristic, not semantic assessment.
@@ -81,7 +97,9 @@ object EssayAnswerEvaluator {
             missingTerms = if (answer.isBlank()) keyTerms.take(12) else missing.take(12),
             matchedCriteria = criterionResults.count { it },
             totalCriteria = rubric.size,
-            missingCriteria = missingCriteria.take(8)
+            missingCriteria = missingCriteria.take(8),
+            answerWordCount = answerWords.size,
+            structureFeedback = structureFeedback
         )
     }
 }
