@@ -45,6 +45,34 @@ class CurriculumCatalogTest {
         }
     }
 
+    @Test fun eachGradeTwelveSubjectHasSeventyMcqAndThirtyWrittenQuestions() {
+        val cases=listOf(
+            Triple("علمي علوم","الأحياء","الأحياء"),
+            Triple("علمي علوم","الكيمياء","الكيمياء"),
+            Triple("علمي علوم","الفيزياء","الفيزياء"),
+            Triple("علمي رياضة","الرياضيات","الرياضيات"),
+            Triple("أدبي","التاريخ","التاريخ"),
+            Triple("أدبي","الجغرافيا","الجغرافيا"),
+            Triple("أدبي","الإحصاء","الإحصاء"),
+            Triple("علمي علوم","اللغة العربية","اللغة العربية"),
+            Triple("علمي علوم","اللغة الأجنبية الأولى","اللغة الإنجليزية")
+        )
+        cases.forEach { (track,display,subject) ->
+            val questions=StarterQuestionBank.forSubject("الثالث الثانوي","التعليم العام",track,subject)
+            assertEquals("$display MCQ count",70,questions.count{it.type==BankQuestionType.MCQ})
+            assertEquals("$display written count",30,questions.count{it.type==BankQuestionType.ESSAY})
+            assertEquals("$display unique question IDs",100,questions.map{it.id}.distinct().size)
+            questions.filter{it.type==BankQuestionType.MCQ}.forEach {
+                assertEquals("$display options must be distinct for ${it.id}",it.options.size,it.options.distinct().size)
+                assertTrue("$display answer index valid for ${it.id}",it.correctIndex in it.options.indices)
+                assertTrue("$display explanation missing for ${it.id}",it.explanation.isNotBlank())
+            }
+            questions.filter{it.type==BankQuestionType.ESSAY}.forEach {
+                assertTrue("$display model answer missing for ${it.id}",it.modelAnswer.isNotBlank())
+            }
+        }
+    }
+
     @Test fun gradeTwelveCurriculumOutlineCoversEveryGeneralTrackSubject() {
         val subjects=listOf("اللغة العربية","اللغة الأجنبية الأولى","الأحياء","الكيمياء","الفيزياء","الرياضيات","التاريخ","الجغرافيا","الإحصاء")
         subjects.forEach { subject ->
