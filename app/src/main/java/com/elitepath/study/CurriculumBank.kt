@@ -1218,11 +1218,11 @@ fun SmartStudyScreen(panel:Color,fg:Color,click:()->Unit,grade:String,system:Str
                 }
             }
             if(subject.isNotBlank()) {
-                if (grade == "الثالث الثانوي" && system == "التعليم العام") {
-                    Text(subject+" • تدريبات التطبيق المتاحة",color=Color(0xFFFFC76A),fontWeight=FontWeight.Bold)
-                } else {
-                    Text(subject+" • "+bank.count { it.type==BankQuestionType.MCQ }+"/"+StarterQuestionBank.TARGET_MCQ+" اختيار من متعدد، "+bank.count { it.type==BankQuestionType.ESSAY }+"/"+StarterQuestionBank.TARGET_ESSAY+" مقالي",color=Color(0xFFFFC76A),fontWeight=FontWeight.Bold)
-                }
+                Text(
+                    subject+" • المتاح حاليًا: "+bank.count { it.type==BankQuestionType.MCQ }+"/"+StarterQuestionBank.TARGET_MCQ+
+                        " اختيار من متعدد، "+bank.count { it.type==BankQuestionType.ESSAY }+"/"+StarterQuestionBank.TARGET_ESSAY+" مقالي",
+                    color=Color(0xFFFFC76A),fontWeight=FontWeight.Bold
+                )
                 if (grade == "الثالث الثانوي" && system == "التعليم العام" && subject == "الأحياء") {
                     Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF174B43)),shape=RoundedCornerShape(14.dp)) {
                         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement=Arrangement.spacedBy(4.dp)) {
@@ -1325,11 +1325,26 @@ fun SmartStudyScreen(panel:Color,fg:Color,click:()->Unit,grade:String,system:Str
                 } else {
                     val q=active!!
                     Row(horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically,modifier=Modifier.fillMaxWidth()) {
-                        Text("السؤال ${activeIndex+1} من ${shown.size}",color=Color(0xFFFFD27D),fontWeight=FontWeight.Bold,fontSize=13.sp)
-                        TextButton(onClick={click();active=null;selected=-1;answerConfirmed=false;answer=""}) { Text("قائمة الأسئلة") }
+                        Surface(color=Color(0xFF087F78),shape=RoundedCornerShape(30.dp)) {
+                            Text("السؤال ${activeIndex+1} / ${shown.size}",color=Color.White,fontWeight=FontWeight.ExtraBold,fontSize=13.sp,modifier=Modifier.padding(horizontal=14.dp,vertical=8.dp))
+                        }
+                        TextButton(onClick={click();active=null;selected=-1;answerConfirmed=false;answer=""}) { Text("كل الأسئلة") }
                     }
                     LinearProgressIndicator(progress={if(shown.isEmpty()) 0f else (activeIndex+1).toFloat()/shown.size},modifier=Modifier.fillMaxWidth(),color=Color(0xFFFFC76A))
-                    Text(q.prompt,color=fg,fontSize=17.sp,fontWeight=FontWeight.SemiBold)
+                    Card(
+                        colors=CardDefaults.cardColors(containerColor=Color(0xFF102A43)),
+                        shape=RoundedCornerShape(20.dp),
+                        elevation=CardDefaults.cardElevation(defaultElevation=3.dp),
+                        modifier=Modifier.fillMaxWidth()
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(18.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+                            Text("نص السؤال",color=Color(0xFFFFD27D),fontSize=11.sp,fontWeight=FontWeight.Bold)
+                            Text(q.prompt,color=Color.White,fontSize=18.sp,fontWeight=FontWeight.Bold,lineHeight=27.sp)
+                            if(q.section.isNotBlank() || q.chapter.isNotBlank() || q.lesson.isNotBlank()) {
+                                Text(listOf(q.section,q.chapter,q.lesson).filter{it.isNotBlank()}.joinToString("  •  "),color=Color.White.copy(alpha=.72f),fontSize=10.sp)
+                            }
+                        }
+                    }
                     if(q.diagramResourceName.isNotBlank()) {
                         val diagramId=context.resources.getIdentifier(q.diagramResourceName,"drawable",context.packageName)
                         if(diagramId!=0) {
@@ -1339,11 +1354,29 @@ fun SmartStudyScreen(panel:Color,fg:Color,click:()->Unit,grade:String,system:Str
                         }
                     }
                     if(q.type==BankQuestionType.MCQ) {
-                        q.options.forEachIndexed { i,opt -> Row(verticalAlignment=Alignment.CenterVertically){RadioButton(selected==i,onClick={
-                            selected=i
-                            answerConfirmed=false
-                            progressPrefs.edit().putInt(progressKey + "_draft_" + q.id,i).apply()
-                        });Text(opt,color=fg)} }
+                        q.options.forEachIndexed { i,opt ->
+                            Card(
+                                onClick={
+                                    selected=i
+                                    answerConfirmed=false
+                                    progressPrefs.edit().putInt(progressKey + "_draft_" + q.id,i).apply()
+                                },
+                                colors=CardDefaults.cardColors(containerColor=if(selected==i) Color(0xFF174B43) else Color(0xFF173B4A).copy(alpha=.62f)),
+                                shape=RoundedCornerShape(15.dp),
+                                elevation=CardDefaults.cardElevation(defaultElevation=if(selected==i) 3.dp else 1.dp),
+                                modifier=Modifier.fillMaxWidth()
+                            ) {
+                                Row(Modifier.fillMaxWidth().padding(horizontal=10.dp,vertical=7.dp),verticalAlignment=Alignment.CenterVertically) {
+                                    RadioButton(selected==i,onClick={
+                                        selected=i
+                                        answerConfirmed=false
+                                        progressPrefs.edit().putInt(progressKey + "_draft_" + q.id,i).apply()
+                                    })
+                                    Text(('أ'.code+i).toChar().toString(),color=Color(0xFFFFD27D),fontWeight=FontWeight.ExtraBold,modifier=Modifier.padding(horizontal=7.dp))
+                                    Text(opt,color=Color.White,fontWeight=if(selected==i) FontWeight.Bold else FontWeight.Normal,fontSize=14.sp,modifier=Modifier.weight(1f))
+                                }
+                            }
+                        }
                         Button(onClick={
                             if(selected>=0) {
                                 val storedAnswer=progressPrefs.getInt(progressKey + "_answer_" + q.id,-1)
