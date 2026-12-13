@@ -40,10 +40,10 @@ data class BankQuestion(
 
 object CurriculumCatalog {
     // The catalog separates school year from pathway so common subjects are never duplicated per stream.
-    val grades = listOf("السادس الثانوي")
+    val grades = listOf("الثالث الثانوي")
     val systems = listOf("التعليم العام","التعليم الأزهري")
 
-    private val secondaryGrades = listOf("السادس الثانوي")
+    private val secondaryGrades = listOf("الثالث الثانوي")
     fun systemsForGrade(grade: String): List<String> =
         if (grade in secondaryGrades) systems
         else listOf("التعليم العام", "التعليم الأزهري")
@@ -56,9 +56,9 @@ object CurriculumCatalog {
         )
         system == "البكالوريا المصرية" && grade == "الثالث الثانوي" -> baccalaureatePaths
         system == "التعليم الفني" && grade in secondaryGrades -> listOf("صناعي","تجاري","زراعي","فندقي","تكنولوجيا تطبيقية")
-        system == "التعليم الأزهري" && grade == "السادس الثانوي" -> listOf("علمي","أدبي")
+        system == "التعليم الأزهري" && grade == "الثالث الثانوي" -> listOf("علمي","أدبي")
         system == "التعليم العام" && grade == "الثاني الثانوي" -> listOf("علمي","أدبي")
-        system == "التعليم العام" && grade == "السادس الثانوي" -> listOf("علمي علوم","علمي رياضة","أدبي")
+        system == "التعليم العام" && grade == "الثالث الثانوي" -> listOf("علمي علوم","علمي رياضة","أدبي")
         else -> listOf("عام")
     }
 
@@ -83,7 +83,7 @@ object CurriculumCatalog {
                 pathwayElectives +
                 listOf("الثقافة المالية (غير مضافة للمجموع)","التربية الرياضية (نشاط)")
         }
-        if (system == "التعليم العام" && grade == "السادس الثانوي") return when(track) {
+        if (system == "التعليم العام" && grade == "الثالث الثانوي") return when(track) {
             "علمي علوم" -> listOf("اللغة العربية","اللغة الأجنبية الأولى","الأحياء","الكيمياء","الفيزياء","اللغة الأجنبية الثانية (غير مضافة)","التربية الدينية (غير مضافة)","التربية الوطنية (غير مضافة)")
             "علمي رياضة" -> listOf("اللغة العربية","اللغة الأجنبية الأولى","الرياضيات","الكيمياء","الفيزياء","اللغة الأجنبية الثانية (غير مضافة)","التربية الدينية (غير مضافة)","التربية الوطنية (غير مضافة)")
             "أدبي" -> listOf("اللغة العربية","اللغة الأجنبية الأولى","التاريخ","الجغرافيا","الإحصاء","اللغة الأجنبية الثانية (غير مضافة)","التربية الدينية (غير مضافة)","التربية الوطنية (غير مضافة)")
@@ -120,7 +120,7 @@ object CurriculumCatalog {
                 "التفسير","التوحيد","الحديث","الصرف الميسر","الفقه الحنفي","الفقه الشافعي","الفقه المالكي",
                 "المطالعة والإنشاء","المنطق","البلاغة","تاريخ الأدب","النحو","الثقافة الإسلامية","اللغة الإنجليزية"
             )
-            if (grade == "السادس الثانوي") return if(track=="علمي")
+            if (grade == "الثالث الثانوي") return if(track=="علمي")
                 listOf("القرآن الكريم","الحديث","التفسير","التوحيد","الفقه","اللغة العربية","اللغة الأجنبية","الرياضيات","الفيزياء","الكيمياء","الأحياء")
             else listOf("القرآن الكريم","الحديث","التفسير","التوحيد","الفقه","اللغة العربية","اللغة الأجنبية","التاريخ","الجغرافيا","الفلسفة والمنطق")
         }
@@ -1127,7 +1127,7 @@ object StarterQuestionBank {
         // These early generic samples were replaced by the curriculum-aligned subject sets below.
         val replacedSampleIds = setOf("bio1","bio2","chem1","chem2","phy1","phy2","ar1","ar2","en1","en2")
         // Display the requested sixth-secondary label while retaining the loaded Egyptian grade-12 question bank.
-        val bankGrade = if (grade == "السادس الثانوي") "الثالث الثانوي" else grade
+        val bankGrade = if (grade == "الثالث الثانوي") "الثالث الثانوي" else grade
         return data.filter {
             it.id !in replacedSampleIds &&
                 it.grade==bankGrade && it.system==system && it.subject in subjectAliases &&
@@ -1265,7 +1265,7 @@ fun SmartStudyScreen(panel:Color,fg:Color,click:()->Unit,grade:String,system:Str
                         " اختيار من متعدد، "+bank.count { it.type==BankQuestionType.ESSAY }+"/"+StarterQuestionBank.TARGET_ESSAY+" مقالي",
                     color=Color(0xFFFFC76A),fontWeight=FontWeight.Bold
                 )
-                if (grade == "السادس الثانوي" && system == "التعليم العام" && subject == "الأحياء") {
+                if (grade == "الثالث الثانوي" && system == "التعليم العام" && subject == "الأحياء") {
                     Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF174B43)),shape=RoundedCornerShape(14.dp)) {
                         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement=Arrangement.spacedBy(4.dp)) {
                             Text("الأحياء وعلوم الأرض",color=Color(0xFFFFD27D),fontWeight=FontWeight.Bold)
@@ -1350,7 +1350,7 @@ fun SmartStudyScreen(panel:Color,fg:Color,click:()->Unit,grade:String,system:Str
                             if (system == "التعليم الأزهري") "بنك أسئلة الأزهر لهذا الصف قيد الإعداد والتحقق من الكتب الرسمية. لن نعرض أسئلة من منهج التعليم العام على أنها أسئلة أزهرية." else "لا توجد أسئلة متاحة لهذا الاختيار حاليًا. اختر مادة أو فرعًا آخر، وسيظهر هنا فقط ما أُضيف بالفعل مع بيان مصدره.",
                             color=Color(0xFFFFC76A),fontSize=13.sp
                         )
-                        if (grade == "السادس الثانوي" && system == "التعليم العام") {
+                        if (grade == "الثالث الثانوي" && system == "التعليم العام") {
                             Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF173B4A).copy(alpha=.82f)),shape=RoundedCornerShape(16.dp)) {
                                 Column(Modifier.fillMaxWidth().padding(13.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
                                     Text("مصادر الامتحانات الأصلية",color=Color(0xFFFFD27D),fontWeight=FontWeight.Bold,fontSize=16.sp)
