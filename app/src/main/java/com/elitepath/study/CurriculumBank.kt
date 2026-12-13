@@ -169,7 +169,7 @@ object StarterQuestionBank {
         BankQuestion("ar2","الثالث الثانوي","التعليم العام","عام","اللغة العربية",BankQuestionType.ESSAY,"اكتب فقرة قصيرة توضّح أهمية تنظيم الوقت في حياة الطالب.",modelAnswer="يساعد تنظيم الوقت الطالب على توزيع مهامه، والالتزام بالمذاكرة والراحة، وتحقيق أهدافه.",acceptedMethods=listOf("التخطيط للمهام","الموازنة بين الدراسة والراحة","ربط التنظيم بتحقيق الأهداف"),rubric=listOf("وضوح الفكرة","ترابط الجمل","سلامة اللغة"),sourceLabel="تدريب كتابي من إعداد التطبيق",sourceYear="2026/2027"),
         BankQuestion("en1","الثالث الثانوي","التعليم العام","عام","اللغة الإنجليزية",BankQuestionType.MCQ,"Choose the correct form: She ____ to school every day.",listOf("go","goes","going","gone"),1,"With she in the present simple, the verb takes -s or -es.",sourceLabel="Original practice",sourceYear="2026/2027"),
         BankQuestion("en2","الثالث الثانوي","التعليم العام","عام","اللغة الإنجليزية",BankQuestionType.ESSAY,"Write a short paragraph about how students can protect the environment.",modelAnswer="Students can protect the environment by saving water and energy, reducing waste, recycling materials, and keeping public places clean.",acceptedMethods=listOf("Saving resources","Reducing or recycling waste","Keeping the environment clean"),rubric=listOf("Relevant ideas","Clear organization","Appropriate vocabulary","Basic grammar"),sourceLabel="Original writing practice",sourceYear="2026/2027")
-    ) + arabicVocabularyAndWritingExpansion() + mathematicsExpansion()
+    ) + arabicVocabularyAndWritingExpansion() + englishVocabularyAndWritingExpansion() + mathematicsExpansion()
 
     private fun arabicVocabularyAndWritingExpansion(): List<BankQuestion> {
         val vocabulary = listOf(
@@ -271,6 +271,110 @@ object StarterQuestionBank {
                 type = BankQuestionType.ESSAY, prompt = parts[0], modelAnswer = parts[1],
                 acceptedMethods = listOf("إجابة مترابطة تدعم الفكرة بأسباب أو أمثلة مناسبة"),
                 rubric = rubric, sourceLabel = "تدريب مقالي أصلي من إعداد التطبيق", sourceYear = "2026/2027"
+            )
+        }
+        return mcq.take(49) + essays.take(19)
+    }
+
+    private fun englishVocabularyAndWritingExpansion(): List<BankQuestion> {
+        val vocabulary = listOf(
+            "sustainable|able to continue without exhausting resources",
+            "reluctant|unwilling or hesitant to do something",
+            "accurate|correct and free from errors",
+            "beneficial|producing a good or helpful effect",
+            "consequence|a result or effect of an action",
+            "efficient|working well without wasting time or resources",
+            "essential|completely necessary or extremely important",
+            "flexible|able to change or adapt easily",
+            "generous|willing to give or share",
+            "hesitate|to pause before doing or saying something",
+            "identify|to recognize or establish what something is",
+            "maintain|to keep something at the same level or condition",
+            "obstacle|something that makes progress difficult",
+            "persuade|to convince someone to do or believe something",
+            "reliable|able to be trusted or depended on",
+            "significant|important or large enough to matter",
+            "temporary|lasting for a limited period",
+            "urban|related to a town or city",
+            "voluntary|done by choice rather than force",
+            "widespread|existing or happening over a large area",
+            "analyze|to examine something carefully in detail",
+            "approach|a way of dealing with a situation",
+            "aware|having knowledge or understanding of something",
+            "challenge|a difficult task that tests ability",
+            "communicate|to share information or ideas",
+            "decline|to become smaller, weaker, or less",
+            "encourage|to give support or confidence",
+            "evidence|facts or information that support a claim",
+            "feature|an important or noticeable part",
+            "impact|a strong effect or influence",
+            "improve|to make or become better",
+            "independent|not controlled or supported by others",
+            "innovative|introducing new ideas or methods",
+            "opportunity|a suitable chance to do something",
+            "participate|to take part in an activity",
+            "prevent|to stop something from happening",
+            "priority|something considered more important than others",
+            "protect|to keep someone or something safe",
+            "require|to need something",
+            "resource|a useful supply or source",
+            "responsible|having a duty to deal with something",
+            "solution|a way of solving a problem",
+            "strategy|a plan designed to achieve a goal",
+            "transfer|to move something from one place or person to another",
+            "unique|being the only one of its kind",
+            "valid|based on sound reasoning or acceptable evidence",
+            "variety|a number of different types",
+            "waste|to use carelessly or without need",
+            "achievement|something successfully completed",
+            "collaborate|to work together with others"
+        ).map { it.split("|", limit = 2) }
+        val mcq = vocabulary.mapIndexed { index, pair ->
+            val correct = pair[1]
+            val distractors = listOf(1, 2, 3).map { offset ->
+                vocabulary[(index + offset * 13) % vocabulary.size][1]
+            }
+            val answerIndex = index % 4
+            val options = distractors.toMutableList().apply { add(answerIndex, correct) }
+            BankQuestion(
+                id = "en_vocab_${(index + 1).toString().padStart(2, '0')}",
+                grade = "الثالث الثانوي", system = "التعليم العام", track = "عام", subject = "اللغة الإنجليزية",
+                type = BankQuestionType.MCQ, prompt = "Choose the closest meaning of “${pair[0]}”.",
+                options = options, correctIndex = answerIndex,
+                explanation = "“${pair[0]}” means: ${correct}.",
+                sourceLabel = "Original vocabulary practice prepared by the app", sourceYear = "2026/2027"
+            )
+        }
+        val essays = listOf(
+            "Write a paragraph about the value of reading.|Reading is a useful habit because it develops knowledge, vocabulary, and critical thinking. It also helps people understand different experiences and express their ideas clearly. A regular reading routine can support learning throughout life.|clear main idea;two benefits;coherent organization;accurate language",
+            "Write an email to a friend describing a useful school activity.|Hi Sam, Our school recently organized a science day. Students worked in teams, presented simple experiments, and discussed how science is used in daily life. I enjoyed learning from my classmates, and I hope you can join us next time. Best wishes.|appropriate greeting and closing;relevant details;clear sequence;appropriate tone",
+            "Discuss how students can protect the environment.|Students can protect the environment by saving water and electricity, reducing waste, and reusing materials. They can also use public transport when possible and keep shared places clean. Small daily actions become more effective when many people take part.|practical actions;clear explanation;logical linking;grammar",
+            "Write about the advantages and disadvantages of technology.|Technology makes communication faster and gives learners access to useful information. However, excessive use can waste time and expose users to unreliable content. People should choose reliable sources, protect their privacy, and balance screen time with other activities.|advantages;disadvantages;balanced view;conclusion",
+            "Describe a person who has positively influenced you.|A person who has influenced me is a teacher who encourages students to ask questions and learn from mistakes. This teacher explains difficult ideas patiently and treats everyone fairly. The example has taught me that effort and kindness can make a real difference.|identify the person;supporting details;personal impact;cohesion",
+            "Write a short report about a school event.|The school held a reading event to encourage students to explore books. Classes visited the library, shared short reviews, and recommended titles to one another. The event increased interest in reading, and students suggested holding it every term.|purpose;events in sequence;outcome;formal style",
+            "Explain why teamwork is important.|Teamwork allows people to share responsibilities and combine different skills. It can save time and lead to better ideas, provided that everyone listens and completes their tasks. Clear roles and mutual respect help a team reach its goal.|two benefits;conditions for success;logical organization",
+            "Write an opinion paragraph about learning a second language.|Learning a second language is valuable because it helps people communicate with more communities and understand different cultures. It can also improve study and career opportunities. Regular practice and patience are important for making progress.|clear opinion;supporting reasons;example or detail;conclusion",
+            "Describe a problem in your community and suggest solutions.|One problem in my community is litter in public spaces. The problem can be reduced by providing bins, organizing regular clean-up activities, and explaining the effects of pollution. Residents and local organizations should work together to keep the area clean.|define problem;realistic solutions;shared responsibility;clarity",
+            "Write an email asking for information about a course.|Dear Sir or Madam, I am interested in your English course and would like to know its start date, weekly schedule, and required materials. Please also tell me whether students receive a certificate after completing the course. Thank you for your help. Yours faithfully.|formal greeting;clear questions;polite closing;correct register",
+            "Explain how to check whether online information is reliable.|First, check who published the information and when it was written. Then compare the claim with other trustworthy sources and look for evidence. It is also important to distinguish facts from opinions and avoid sharing information that has not been checked.|source and date;compare sources;check evidence;responsible sharing",
+            "Write about the importance of managing time.|Managing time helps students divide large tasks into smaller steps and meet deadlines. A realistic plan should include study, rest, and other responsibilities. Reviewing progress regularly makes it easier to adjust the plan and avoid unnecessary stress.|planning;priorities;balance;coherence",
+            "Discuss the benefits of volunteering.|Volunteering supports people and organizations that need help. It also allows volunteers to develop communication, teamwork, and problem-solving skills. A successful activity should be planned carefully and respect the needs and dignity of the people it serves.|community benefit;personal skills;responsible planning",
+            "Write a short story about solving a difficult problem.|When our class project lost its original data, we stopped and discussed what could be recovered. Each student checked a different source, and we rebuilt the missing sections together. The experience taught us to keep backups and communicate calmly when problems occur.|clear beginning;problem;solution;lesson",
+            "Describe a place you would recommend visiting.|I would recommend visiting a local museum because it helps visitors learn about history through objects and displays. The visit is more meaningful when people read the information carefully and ask questions. It is also a good activity for families and school groups.|identify place;reasons;details;coherent description",
+            "Write a paragraph about healthy study habits.|Healthy study habits include setting clear goals, taking short breaks, and reviewing information regularly. Students can use practice questions to check understanding and ask for help when a topic is difficult. A balanced routine is more useful than studying without a plan.|specific habits;explanation;balanced approach;language",
+            "Explain why public transport can benefit cities.|Public transport can reduce the number of private cars on busy roads and make travel more accessible. When services are reliable and well planned, they can save space and reduce pollution. Cities should maintain safe routes and provide clear travel information.|two benefits;conditions;logical links",
+            "Write an opinion paragraph about protecting personal data.|People should protect personal data because careless sharing can lead to privacy and security problems. They should use strong passwords, check privacy settings, and avoid sending sensitive details to unknown people. Digital safety is a shared responsibility.|clear opinion;practical advice;reasoning;conclusion",
+            "Describe how a student can prepare for an important exam.|A student can prepare by checking the syllabus, dividing topics across available days, and practicing different question types. Reviewing mistakes helps identify weak areas. Enough sleep and short breaks can also support concentration during revision.|plan;practice;review errors;well-being",
+            "Write a conclusion for an article about responsible use of artificial intelligence.|In conclusion, artificial intelligence can support learning and problem-solving when people use it carefully. Users should check important information, respect privacy, and keep human judgment involved. Responsible use helps society benefit from new tools while reducing risks.|summarize benefits;mention safeguards;clear final statement"
+        ).mapIndexed { index, row ->
+            val parts = row.split("|", limit = 3)
+            BankQuestion(
+                id = "en_vocab_essay_${(index + 1).toString().padStart(2, '0')}",
+                grade = "الثالث الثانوي", system = "التعليم العام", track = "عام", subject = "اللغة الإنجليزية",
+                type = BankQuestionType.ESSAY, prompt = parts[0], modelAnswer = parts[1],
+                acceptedMethods = listOf("A clear, relevant answer with supporting details"),
+                rubric = parts[2].split(";"),
+                sourceLabel = "Original writing practice prepared by the app", sourceYear = "2026/2027"
             )
         }
         return mcq.take(49) + essays.take(19)
