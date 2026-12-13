@@ -343,7 +343,7 @@ private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, ringtoneUri: S
             prefs.edit().putBoolean("focus_period_finished", true).putBoolean("focus_active", false).apply()
         }
     }
-    Card(colors = CardDefaults.cardColors(containerColor = panel), shape = RoundedCornerShape(24.dp)) {
+    Card(colors = CardDefaults.cardColors(containerColor = panel), shape = RoundedCornerShape(22.dp), elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)) {
         Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text("التطبيقات المسموح بها", color = fg, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Text(if (guardEnabled) "حماية التطبيقات مفعّلة" else "حماية التطبيقات غير مفعّلة — فعّل خدمة إمكانية الوصول", color = if (guardEnabled) Cyan else Gold, fontWeight = FontWeight.SemiBold)
@@ -606,7 +606,7 @@ private fun PdfScreen(panel: Color, fg: Color, click: () -> Unit) {
             documentPrefs.edit().putString("last_pdf_uri", uri.toString()).apply()
         }
     }
-    Card(colors = CardDefaults.cardColors(containerColor = panel), shape = RoundedCornerShape(24.dp)) {
+    Card(colors = CardDefaults.cardColors(containerColor = panel), shape = RoundedCornerShape(22.dp), elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)) {
         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("مكتبة الكتب", color = fg, fontSize = 21.sp, fontWeight = FontWeight.Bold)
             Text("ارفع ملف PDF لاستخراج النص وتقسيمه إلى وحدات تدريبية محلية.", color = fg)
@@ -854,7 +854,7 @@ private fun PdfScreen(panel: Color, fg: Color, click: () -> Unit) {
     }
     if (quizStarted && questions.isNotEmpty()) {
         val q = questions[questionIndex]
-        Card(colors = CardDefaults.cardColors(containerColor = panel), shape = RoundedCornerShape(24.dp)) {
+        Card(colors = CardDefaults.cardColors(containerColor = panel), shape = RoundedCornerShape(22.dp), elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)) {
             Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("تدريب من ملفك • سؤال ${questionIndex + 1} / ${questions.size}", color = Cyan, fontWeight = FontWeight.Bold)
                 LinearProgressIndicator(
@@ -901,7 +901,7 @@ private fun PdfScreen(panel: Color, fg: Color, click: () -> Unit) {
 @Composable
 private fun SettingsScreen(panel: Color, fg: Color, updateStatus: String, updateBusy: Boolean, updateUrl: String?, checkUpdates: () -> Unit, dark: Boolean, setDark: (Boolean) -> Unit, sound: Boolean, setSound: (Boolean) -> Unit, alerts: Boolean, setAlerts: (Boolean) -> Unit, ringtoneUri: String?, chooseRingtone: () -> Unit, grade: String, system: String, track: String, saveAcademic: (String, String, String) -> Unit) {
     val context = LocalContext.current
-    Card(colors = CardDefaults.cardColors(containerColor = panel), shape = RoundedCornerShape(24.dp)) {
+    Card(colors = CardDefaults.cardColors(containerColor = panel), shape = RoundedCornerShape(22.dp), elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)) {
         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text("تخصيص التجربة", color = fg, fontSize = 21.sp, fontWeight = FontWeight.Bold)
             AcademicSettingsCard(panel, fg, grade, system, track, saveAcademic)
