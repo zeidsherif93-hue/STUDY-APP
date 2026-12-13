@@ -24,10 +24,14 @@ Android study companion built with Kotlin and Jetpack Compose.
 - PDF text extraction normalizes wrapped lines, removes common line-break hyphenation, preserves paragraph breaks, and segments content into bounded lesson groups even when PDFs provide no blank paragraph breaks; simple cloze-style multiple-choice practice is generated from the extracted text.
 - Answer feedback and a source-text explanation after each practice question.
 - Smart Study now opens a curriculum-first question bank: first-entry grade selection, saved education system and track, and later changes from Settings.
-- Curriculum catalog includes primary, preparatory, and secondary grades, general education, Egyptian Baccalaureate tracks, Azhar, and technical education subject maps.
+- Curriculum catalog includes primary, preparatory, and secondary grades, general education, Egyptian Baccalaureate tracks, Azhar, and technical education subject maps. The Azhar first-secondary common-course list and the second/third-secondary science/literary split were aligned to the official Azhar student portal for 2026/2027; annual plans still require review before claiming complete curriculum coverage.
 - Question-bank model supports multiple-choice answer keys, explanations, essay model answers, alternative solution approaches, marking rubrics, and source/year labels.
 - Students can submit a handwritten answer photo from the gallery; the existing on-device Arabic OCR extracts text for review before the preliminary essay coverage indicator.
 - Current starter content is deliberately labelled as original practice. It is not presented as official past-paper material. The initial target is 50 MCQ + 20 essay questions per subject and grade. Common subjects are intended to share one bank across streams; stream-specific subjects have separate banks. The current starter dataset is only a small initial sample and does not yet meet that target.
+
+## Curriculum references
+- Official Azhar Sector student portal and 2026/2027 study-plan area: https://mtrl.azhar.gov.eg/education/index.htm
+- The catalog is a navigation map, not a substitute for checking each current official subject plan and book edition.
 
 ## Important limitations
 - The focus guard depends on the user explicitly enabling Android Accessibility access. It is not tamper-proof and can be disabled in system settings. The service listens for app-window changes and does not read screen contents. Some system screens and launchers remain accessible by design.
