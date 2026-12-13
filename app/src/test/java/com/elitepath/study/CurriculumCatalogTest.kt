@@ -342,4 +342,34 @@ class CurriculumCatalogTest {
         }
     }
 
+
+    @Test
+    fun firstForeignLanguageCatalogLabelResolvesTheEnglishQuestionBank() {
+        val byCatalogName = StarterQuestionBank.forSubject(
+            "الثالث الثانوي", "التعليم العام", "علمي علوم", "اللغة الأجنبية الأولى"
+        )
+        val byBankName = StarterQuestionBank.forSubject(
+            "الثالث الثانوي", "التعليم العام", "علمي علوم", "اللغة الإنجليزية"
+        )
+        assertEquals(70, byCatalogName.size)
+        assertEquals(byBankName.map { it.id }, byCatalogName.map { it.id })
+    }
+
+    @Test
+    fun allCountedThirdSecondaryGeneralSubjectsHaveTheirTargetBank() {
+        val required = mapOf(
+            "علمي علوم" to listOf("اللغة العربية", "اللغة الأجنبية الأولى", "الأحياء", "الكيمياء", "الفيزياء"),
+            "علمي رياضة" to listOf("اللغة العربية", "اللغة الأجنبية الأولى", "الرياضيات", "الكيمياء", "الفيزياء"),
+            "أدبي" to listOf("اللغة العربية", "اللغة الأجنبية الأولى", "التاريخ", "الجغرافيا", "الإحصاء")
+        )
+        required.forEach { (track, subjects) ->
+            subjects.forEach { subject ->
+                val bank = StarterQuestionBank.forSubject("الثالث الثانوي", "التعليم العام", track, subject)
+                assertEquals("$track / $subject", 70, bank.size)
+                assertEquals(50, bank.count { it.type == BankQuestionType.MCQ })
+                assertEquals(20, bank.count { it.type == BankQuestionType.ESSAY })
+            }
+        }
+    }
+
 }
