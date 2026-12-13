@@ -1295,14 +1295,14 @@ fun SmartStudyScreen(panel:Color,fg:Color,click:()->Unit,grade:String,system:Str
                             Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF173B4A).copy(alpha=.82f)),shape=RoundedCornerShape(16.dp)) {
                                 Column(Modifier.fillMaxWidth().padding(13.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
                                     Text("مصادر الامتحانات الأصلية",color=Color(0xFFFFD27D),fontWeight=FontWeight.Bold,fontSize=16.sp)
-                                    Text("افتح مكتبة الوزارة واختر الصف الثالث الثانوي والمادة والنموذج. راجع تاريخ الملف ومطابقته لمنهج دفعة 2026/2027 قبل التدريب عليه. لن ننسخ محتوى النموذج أو ننسب حلولًا غير موثقة إليه.",color=Color.White,fontSize=12.sp)
+                                    Text("دفعة 2026/2027: لا نخلط نماذج 2026 القديمة بنماذج دفعتك. سنضيف السؤال مع مفتاح إجابته أو حله المرجعي بعد نشر نموذج 2027 والتحقق منه رسميًا. لن نؤلف أسئلة أو حلولًا من عندنا.",color=Color.White,fontSize=12.sp)
                                     Button(onClick={click();runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://ellibrary.moe.gov.eg/sec3guideforms/"))) }},modifier=Modifier.fillMaxWidth()) {
-                                        Text("فتح النماذج الاسترشادية بوزارة التعليم")
+                                        Text("فتح المكتبة الإلكترونية الرسمية — تحقق من سنة النموذج")
                                     }
                                     OutlinedButton(onClick={click();runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://studentbooks.moe.gov.eg/Books"))) }},modifier=Modifier.fillMaxWidth()) {
                                         Text("فتح كتب الوزارة ومراجعة المنهج")
                                     }
-                                    Text("تنبيه: لا نعرض نماذج 2026 القديمة على أنها نماذج دفعة 2027، ولا نملأ العدد بأسئلة مؤلفة. العدد سيعتمد على الملفات الرسمية المتاحة فعلًا.",color=Color.White.copy(alpha=.82f),fontSize=11.sp)
+                                    Text("مفاتيح الإجابة والحلول البديلة ستُربط بكل سؤال من مصدرها. إذا لم يتوفر حل موثق، سيظهر ذلك بوضوح بدل إصدار حكم تخميني. عدد ونسبة الأسئلة سيتبعان مواصفة دفعة 2027 عند اعتمادها.",color=Color.White.copy(alpha=.82f),fontSize=11.sp)
                                 }
                             }
                         }
