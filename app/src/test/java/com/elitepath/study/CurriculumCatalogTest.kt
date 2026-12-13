@@ -68,4 +68,22 @@ class CurriculumCatalogTest {
         assertTrue(arabic.count { it.type == BankQuestionType.MCQ } < StarterQuestionBank.TARGET_MCQ)
         assertTrue(arabic.count { it.type == BankQuestionType.ESSAY } < StarterQuestionBank.TARGET_ESSAY)
     }
+
+    @Test
+    fun azharFirstSecondaryUsesTheCommonCourseList() {
+        assertEquals(listOf("عام"), CurriculumCatalog.tracks("التعليم الأزهري", "الأول الثانوي"))
+        val subjects = CurriculumCatalog.subjects("الأول الثانوي", "التعليم الأزهري", "عام")
+        assertTrue(subjects.containsAll(listOf("التفسير", "التوحيد", "الحديث", "الصرف الميسر", "المنطق", "البلاغة", "النحو")))
+        assertFalse(subjects.contains("الفيزياء"))
+    }
+
+    @Test
+    fun azharSecondAndThirdSecondaryOfferScienceAndLiteraryTracks() {
+        listOf("الثاني الثانوي", "الثالث الثانوي").forEach { grade ->
+            assertEquals(listOf("علمي", "أدبي"), CurriculumCatalog.tracks("التعليم الأزهري", grade))
+            assertTrue(CurriculumCatalog.subjects(grade, "التعليم الأزهري", "علمي").contains("الفيزياء"))
+            assertTrue(CurriculumCatalog.subjects(grade, "التعليم الأزهري", "أدبي").contains("التاريخ"))
+        }
+    }
+
 }
