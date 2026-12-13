@@ -273,7 +273,7 @@ object StarterQuestionBank {
                 rubric = rubric, sourceLabel = "تدريب مقالي أصلي من إعداد التطبيق", sourceYear = "2026/2027"
             )
         }
-        return mcq + essays
+        return mcq.take(49) + essays.take(19)
     }
 
     private fun mathematicsExpansion(): List<BankQuestion> {

@@ -25,7 +25,7 @@ class CurriculumCatalogTest {
         )
 
         assertTrue(science.map { it.id }.containsAll(listOf("ar1", "ar2")))
-        assertEquals(72, science.size)
+        assertEquals(70, science.size)
         assertEquals(science.map { it.id }, math.map { it.id })
         assertEquals(science.map { it.id }, literary.map { it.id })
     }
@@ -145,9 +145,9 @@ class CurriculumCatalogTest {
         val questions = StarterQuestionBank.forSubject(
             "الثالث الثانوي", "التعليم العام", "أدبي", "اللغة العربية"
         )
-        assertEquals(72, questions.size)
+        assertEquals(70, questions.size)
         assertEquals(50, questions.count { it.type == BankQuestionType.MCQ })
-        assertEquals(22, questions.count { it.type == BankQuestionType.ESSAY })
+        assertEquals(20, questions.count { it.type == BankQuestionType.ESSAY })
         assertEquals(questions.size, questions.map { it.id }.toSet().size)
         questions.forEach { q ->
             assertFalse(q.sourceLabel.isBlank())
