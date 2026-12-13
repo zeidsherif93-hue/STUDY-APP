@@ -1164,29 +1164,41 @@ fun SmartStudyScreen(panel:Color,fg:Color,click:()->Unit,grade:String,system:Str
             }
             Text("المسار / الشعبة: "+track,color=Color(0xFFFFC76A),fontWeight=FontWeight.SemiBold)
             HorizontalDivider()
-            Text("المواد الدراسية",color=fg,fontWeight=FontWeight.Bold)
-            val curriculumMap = remember(grade, system, track) { CurriculumCatalog.mapFor(grade, system, track) }
-            Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF173B4A).copy(alpha=.48f)),shape=RoundedCornerShape(16.dp)) {
-                Column(Modifier.fillMaxWidth().padding(12.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
-                    Text("خريطة المسار الدراسي",color=Color(0xFFFFD27D),fontWeight=FontWeight.Bold)
-                    Text("المشتركة بين المسارات: ${curriculumMap.commonSubjects.joinToString(" • ").ifBlank { "لا توجد مواد مشتركة محددة" }}",color=Color.White,fontSize=12.sp)
-                    Text("مواد المسار: ${curriculumMap.pathwaySubjects.joinToString(" • ").ifBlank { "لا توجد مواد تخصصية منفصلة" }}",color=Color.White,fontSize=12.sp)
-                    if(curriculumMap.nonExamSubjects.isNotEmpty()) Text("أنشطة أو مواد موضحة بأنها غير مضافة: ${curriculumMap.nonExamSubjects.joinToString(" • ")}",color=Color(0xFFFFD27D),fontSize=12.sp)
-                    Text("القائمة المعروضة إرشادية وتحتاج مطابقة دورية مع آخر نشرة رسمية للوزارة أو القطاع الأزهري.",color=Color.White.copy(alpha=.78f),fontSize=10.sp)
+            Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF102A43)),shape=RoundedCornerShape(18.dp)) {
+                Column(Modifier.fillMaxWidth().padding(13.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                    Text("خطة التدريب الدراسية",color=Color(0xFFFFD27D),fontWeight=FontWeight.Bold,fontSize=15.sp)
+                    Text("الصف: $grade  •  الشعبة: $track",color=Color.White,fontSize=12.sp)
+                    Text("اختر مادة واحدة للانتقال إلى فهرسها ومصادرها، ثم حدد الفصل أو الدرس.",color=Color.White.copy(alpha=.85f),fontSize=12.sp)
                 }
             }
             if(subject.isBlank()) {
-                Text("المواد الدراسية",color=fg,fontWeight=FontWeight.Bold)
+                Text("اختر المادة",color=fg,fontWeight=FontWeight.Bold,fontSize=17.sp)
                 subjects.chunked(2).forEach { pair ->
-                    Row(horizontalArrangement=Arrangement.spacedBy(6.dp),modifier=Modifier.fillMaxWidth()) {
-                        pair.forEach { name -> FilterChip(selected=false,onClick={click();subject=name;active=null;answer="";selected=-1;selectedSection="";selectedChapter="";selectedLesson=""},label={Text(name)},modifier=Modifier.weight(1f)) }
+                    Row(horizontalArrangement=Arrangement.spacedBy(9.dp),modifier=Modifier.fillMaxWidth()) {
+                        pair.forEach { name ->
+                            Card(
+                                onClick={click();subject=name;active=null;answer="";selected=-1;selectedSection="";selectedChapter="";selectedLesson=""},
+                                modifier=Modifier.weight(1f),
+                                colors=CardDefaults.cardColors(containerColor=Color(0xFF173B4A)),
+                                shape=RoundedCornerShape(16.dp),
+                                elevation=CardDefaults.cardElevation(defaultElevation=3.dp)
+                            ) {
+                                Column(Modifier.fillMaxWidth().padding(horizontal=12.dp,vertical=16.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                                    Text(name,color=Color.White,fontWeight=FontWeight.Bold,fontSize=14.sp)
+                                    Text("فتح المادة  ›",color=Color(0xFFFFD27D),fontSize=11.sp)
+                                }
+                            }
+                        }
                         if(pair.size==1) Spacer(Modifier.weight(1f))
                     }
                 }
             } else {
                 Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween,modifier=Modifier.fillMaxWidth()) {
-                    Text(subject,color=Color(0xFFFFC76A),fontWeight=FontWeight.Bold,fontSize=18.sp)
-                    TextButton(onClick={click();subject="";active=null;selectedSection="";selectedChapter="";selectedLesson=""}) { Text("العودة للمواد") }
+                    Column(verticalArrangement=Arrangement.spacedBy(2.dp)) {
+                        Text("المادة المختارة",color=fg.copy(alpha=.65f),fontSize=10.sp)
+                        Text(subject,color=Color(0xFFFFC76A),fontWeight=FontWeight.Bold,fontSize=19.sp)
+                    }
+                    TextButton(onClick={click();subject="";active=null;selectedSection="";selectedChapter="";selectedLesson=""}) { Text("كل المواد") }
                 }
             }
             if(subject.isNotBlank()) {
@@ -1199,31 +1211,67 @@ fun SmartStudyScreen(panel:Color,fg:Color,click:()->Unit,grade:String,system:Str
                     Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF174B43)),shape=RoundedCornerShape(14.dp)) {
                         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement=Arrangement.spacedBy(4.dp)) {
                             Text("الأحياء وعلوم الأرض",color=Color(0xFFFFD27D),fontWeight=FontWeight.Bold)
-                            Text("الجيولوجيا جزء من الأحياء داخل الفصل السابع، وليست مادة مستقلة. تشمل موضوعات الأرض والتراكيب الجيولوجية والزمن الجيولوجي والمعادن والصخور ودورة الصخور.",color=Color.White,fontSize=12.sp)
+                            Text("يتم التعامل مع الجيولوجيا كجزء من مادة الأحياء، وليس كمادة مستقلة. لن نحدد فصلًا أو موضوعات تفصيلية إلا بعد مطابقة فهرس كتاب الدفعة الحالية.",color=Color.White,fontSize=12.sp)
                         }
                     }
                 }
                 if(outline.isNotEmpty()) {
-                    Text("اختر القسم ثم الفصل ثم الدرس",color=fg,fontWeight=FontWeight.Bold)
-                    outline.forEach { section ->
-                        Card(colors=CardDefaults.cardColors(containerColor=if(selectedSection==section.title) Color(0xFF155B58) else Color(0xFF173B4A).copy(alpha=.55f)),shape=RoundedCornerShape(14.dp)) {
-                            Column(Modifier.fillMaxWidth().padding(10.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
-                                TextButton(onClick={click();selectedSection=if(selectedSection==section.title) "" else section.title;selectedChapter="";selectedLesson=""}) { Text(section.title,color=Color(0xFFFFD27D),fontWeight=FontWeight.Bold) }
-                                if(selectedSection==section.title) {
-                                    section.chapters.forEach { ch ->
-                                        OutlinedButton(onClick={click();selectedChapter=ch.title;selectedLesson=""},modifier=Modifier.fillMaxWidth()){Text(ch.title,maxLines=2)}
-                                        if(selectedChapter==ch.title) {
-                                            TextButton(onClick={click();selectedLesson=""}){Text("أسئلة الفصل كامل")}
-                                            ch.lessons.forEach { lesson -> OutlinedButton(onClick={click();selectedLesson=lesson.title},modifier=Modifier.fillMaxWidth()){Text(lesson.title,maxLines=2)} }
-                                        }
-                                    }
-                                    if(section.chapters.isEmpty()) Text("فهرس الفصول والدروس لهذا القسم سيظهر بعد مطابقته بكتاب الوزارة.",color=fg.copy(alpha=.75f),fontSize=12.sp)
-                                }
+                    Text("مسار المادة",color=fg,fontWeight=FontWeight.Bold,fontSize=16.sp)
+                    Row(horizontalArrangement=Arrangement.spacedBy(6.dp),modifier=Modifier.fillMaxWidth()) {
+                        listOf("الأقسام","الفصول","الدروس").forEachIndexed { index,label ->
+                            Surface(color=if((index==0&&selectedSection.isBlank())||(index==1&&selectedSection.isNotBlank()&&selectedChapter.isBlank())||(index==2&&selectedChapter.isNotBlank())) Color(0xFF087F78) else Color(0xFF173B4A).copy(alpha=.55f),shape=RoundedCornerShape(30.dp)) {
+                                Text("${index+1}. $label",color=Color.White,fontSize=10.sp,modifier=Modifier.padding(horizontal=10.dp,vertical=7.dp))
                             }
                         }
                     }
-                    if(subject=="الأحياء") Text("الجيولوجيا جزء داخل الأحياء؛ أسماء دروسها وأسئلتها تنتظر مطابقة فهرس كتاب دفعة 2026/2027.",color=Color(0xFFFFC76A),fontSize=12.sp)
-                } else Text("فهرس الفصول والدروس لهذه المادة لم يُعتمد بعد من كتاب 2026/2027. لن نخترع أسماء فصول أو دروس.",color=Color(0xFFFFC76A),fontSize=12.sp)
+                    if(selectedSection.isBlank()) {
+                        Text("اختر القسم",color=fg.copy(alpha=.8f),fontSize=12.sp)
+                        outline.forEach { section ->
+                            Card(onClick={click();selectedSection=section.title;selectedChapter="";selectedLesson=""},colors=CardDefaults.cardColors(containerColor=Color(0xFF173B4A)),shape=RoundedCornerShape(15.dp),modifier=Modifier.fillMaxWidth()) {
+                                Row(Modifier.fillMaxWidth().padding(14.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
+                                    Text(section.title,color=Color.White,fontWeight=FontWeight.SemiBold,fontSize=13.sp,modifier=Modifier.weight(1f))
+                                    Text("›",color=Color(0xFFFFD27D),fontSize=22.sp)
+                                }
+                            }
+                        }
+                    } else {
+                        Row(horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically,modifier=Modifier.fillMaxWidth()) {
+                            Text(selectedSection,color=Color(0xFFFFD27D),fontWeight=FontWeight.Bold,fontSize=14.sp,modifier=Modifier.weight(1f))
+                            TextButton(onClick={click();selectedSection="";selectedChapter="";selectedLesson=""}) { Text("رجوع") }
+                        }
+                        val section=outline.firstOrNull { it.title==selectedSection }
+                        if(section!=null&&section.chapters.isEmpty()) {
+                            Text("لم نعتمد فهرس الفصول والدروس لهذا القسم من كتاب الوزارة الخاص بدفعة 2026/2027 بعد. لن نضع أسماء أو أسئلة غير موثقة.",color=Color(0xFFFFC76A),fontSize=12.sp)
+                        } else if(section!=null&&selectedChapter.isBlank()) {
+                            Text("اختر فصلًا",color=fg.copy(alpha=.8f),fontSize=12.sp)
+                            section.chapters.forEach { ch ->
+                                Card(onClick={click();selectedChapter=ch.title;selectedLesson=""},colors=CardDefaults.cardColors(containerColor=Color(0xFF173B4A)),shape=RoundedCornerShape(14.dp),modifier=Modifier.fillMaxWidth()) {
+                                    Text(ch.title,color=Color.White,fontWeight=FontWeight.SemiBold,fontSize=13.sp,modifier=Modifier.fillMaxWidth().padding(13.dp))
+                                }
+                            }
+                        } else if(section!=null) {
+                            Row(horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically,modifier=Modifier.fillMaxWidth()) {
+                                Text(selectedChapter,color=Color(0xFFFFD27D),fontWeight=FontWeight.Bold,fontSize=13.sp,modifier=Modifier.weight(1f))
+                                TextButton(onClick={click();selectedChapter="";selectedLesson=""}) { Text("الفصول") }
+                            }
+                            Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF174B43)),shape=RoundedCornerShape(14.dp)) {
+                                Column(Modifier.fillMaxWidth().padding(12.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
+                                    Text("نطاق التدريب",color=Color(0xFFFFD27D),fontWeight=FontWeight.Bold,fontSize=12.sp)
+                                    Text(if(selectedLesson.isBlank()) "الفصل كامل" else selectedLesson,color=Color.White,fontSize=13.sp)
+                                    Button(onClick={click();selectedLesson=""},modifier=Modifier.fillMaxWidth()) { Text("اختيار أسئلة الفصل كامل") }
+                                }
+                            }
+                            val chapter=section.chapters.firstOrNull { it.title==selectedChapter }
+                            chapter?.lessons?.forEach { lesson ->
+                                OutlinedButton(onClick={click();selectedLesson=lesson.title},modifier=Modifier.fillMaxWidth()) { Text(lesson.title,maxLines=2) }
+                            }
+                            if(chapter?.lessons.isNullOrEmpty()) Text("لا توجد أسماء دروس موثقة لهذا الفصل حتى الآن.",color=fg.copy(alpha=.75f),fontSize=12.sp)
+                        }
+                    }
+                    if(subject=="الأحياء") Text("الجيولوجيا جزء داخل مادة الأحياء. سيُعرض فهرسها وأسئلتها الفرعية بعد مطابقة مواضعها من كتاب دفعة 2026/2027.",color=Color(0xFFFFC76A),fontSize=11.sp)
+                } else {
+                    Text("فهرس هذه المادة لم يُعتمد بعد من كتاب 2026/2027. لن نخترع أسماء فصول أو دروس.",color=Color(0xFFFFC76A),fontSize=12.sp)
+                }
                 if(selectedChapter.isNotBlank()) Text("نطاق التدريب: "+selectedChapter+(if(selectedLesson.isBlank()) " — الفصل كامل" else " — "+selectedLesson),color=Color(0xFFFFD27D),fontWeight=FontWeight.Bold,fontSize=12.sp)
                 Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF173B4A).copy(alpha=.72f)),shape=RoundedCornerShape(14.dp)) {
                     Column(Modifier.fillMaxWidth().padding(12.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
@@ -1247,7 +1295,7 @@ fun SmartStudyScreen(panel:Color,fg:Color,click:()->Unit,grade:String,system:Str
                             Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF173B4A).copy(alpha=.82f)),shape=RoundedCornerShape(16.dp)) {
                                 Column(Modifier.fillMaxWidth().padding(13.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
                                     Text("مصادر الامتحانات الأصلية",color=Color(0xFFFFD27D),fontWeight=FontWeight.Bold,fontSize=16.sp)
-                                    Text("افتح مكتبة الوزارة واختر الصف الثالث الثانوي والمادة والنموذج. راجع تاريخ الملف ومطابقته لمنهج دفعة 2026/2027 قبل التدريب عليه.",color=Color.White,fontSize=12.sp)
+                                    Text("افتح مكتبة الوزارة واختر الصف الثالث الثانوي والمادة والنموذج. راجع تاريخ الملف ومطابقته لمنهج دفعة 2026/2027 قبل التدريب عليه. لن ننسخ محتوى النموذج أو ننسب حلولًا غير موثقة إليه.",color=Color.White,fontSize=12.sp)
                                     Button(onClick={click();runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://ellibrary.moe.gov.eg/sec3guideforms/"))) }},modifier=Modifier.fillMaxWidth()) {
                                         Text("فتح النماذج الاسترشادية بوزارة التعليم")
                                     }

@@ -136,7 +136,7 @@ private fun StudyApp() {
             prefs.edit().putString("alert_ringtone_uri", ringtoneUri).apply()
         }
     }
-    val clickTone = remember { ToneGenerator(AudioManager.STREAM_SYSTEM, 70) }
+    val clickTone = remember { ToneGenerator(AudioManager.STREAM_SYSTEM, 90) }
     DisposableEffect(Unit) { onDispose { clickTone.release() } }
     fun playClick() { if (sound) clickTone.startTone(ToneGenerator.TONE_PROP_BEEP, 70) }
     var showSectionIntro by remember { mutableStateOf(false) }
