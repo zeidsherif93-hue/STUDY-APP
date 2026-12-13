@@ -31,7 +31,8 @@ data class BankQuestion(
     val type: BankQuestionType, val prompt: String, val options: List<String> = emptyList(),
     val correctIndex: Int = -1, val explanation: String = "", val modelAnswer: String = "",
     val acceptedMethods: List<String> = emptyList(), val rubric: List<String> = emptyList(),
-    val sourceLabel: String, val sourceYear: String
+    val sourceLabel: String, val sourceYear: String,
+    val section: String = "", val chapter: String = "", val lesson: String = ""
 )
 
 object CurriculumCatalog {
@@ -1100,6 +1101,9 @@ object StarterQuestionBank {
 @Composable
 fun SmartStudyScreen(panel:Color,fg:Color,click:()->Unit,grade:String,system:String,track:String,onAcademicChange:(String,String,String)->Unit) {
     var subject by remember(grade,system,track) { mutableStateOf("") }
+    var selectedSection by remember { mutableStateOf("") }
+    var selectedChapter by remember { mutableStateOf("") }
+    var selectedLesson by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf("الكل") }
     var active by remember { mutableStateOf<BankQuestion?>(null) }
     var selected by remember { mutableIntStateOf(-1) }
@@ -1125,6 +1129,8 @@ fun SmartStudyScreen(panel:Color,fg:Color,click:()->Unit,grade:String,system:Str
     var trackMenu by remember { mutableStateOf(false) }
     val subjects=remember(grade,system,track){CurriculumCatalog.subjects(grade,system,track)}
     val bank=remember(grade,system,track,subject){StarterQuestionBank.forSubject(grade,system,track,subject)}
+    val outline=remember(grade,system,subject){CurriculumNavigation.sections(grade,system,subject)}
+    val locationBank=bank.filter { q -> (selectedSection.isBlank() || q.section==selectedSection) && (selectedChapter.isBlank() || q.chapter==selectedChapter) && (selectedLesson.isBlank() || q.lesson==selectedLesson) }
     val progressPrefs = remember { context.getSharedPreferences("study_bank_progress", 0) }
     val progressKey = remember(grade, system, track, subject) {
         "progress_" + listOf(grade, system, track, subject).joinToString("_") { it.replace(Regex("[^\\p{L}\\p{N}]"), "_") }
@@ -1133,7 +1139,7 @@ fun SmartStudyScreen(panel:Color,fg:Color,click:()->Unit,grade:String,system:Str
     var correctCount by remember(progressKey) { mutableIntStateOf(progressPrefs.getInt(progressKey + "_correct", 0)) }
     var essayAnsweredCount by remember(progressKey) { mutableIntStateOf(progressPrefs.getInt(progressKey + "_essay_answered", 0)) }
     var essayDone by remember(progressKey, active?.id) { mutableStateOf(active?.let { progressPrefs.getBoolean(progressKey + "_essay_done_" + it.id, false) } ?: false) }
-    val shown=when(filter){"اختيار من متعدد"->bank.filter{it.type==BankQuestionType.MCQ};"مقالي"->bank.filter{it.type==BankQuestionType.ESSAY};else->bank}
+    val shown=when(filter){"اختيار من متعدد"->locationBank.filter{it.type==BankQuestionType.MCQ};"مقالي"->locationBank.filter{it.type==BankQuestionType.ESSAY};else->locationBank}
     Card(colors=CardDefaults.cardColors(containerColor=panel),shape=RoundedCornerShape(26.dp),elevation=CardDefaults.cardElevation(defaultElevation=4.dp)) {
         Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
             Box(
@@ -1169,10 +1175,18 @@ fun SmartStudyScreen(panel:Color,fg:Color,click:()->Unit,grade:String,system:Str
                     Text("القائمة المعروضة إرشادية وتحتاج مطابقة دورية مع آخر نشرة رسمية للوزارة أو القطاع الأزهري.",color=Color.White.copy(alpha=.78f),fontSize=10.sp)
                 }
             }
-            subjects.chunked(2).forEach { pair ->
-                Row(horizontalArrangement=Arrangement.spacedBy(6.dp),modifier=Modifier.fillMaxWidth()) {
-                    pair.forEach { name -> FilterChip(selected=subject==name,onClick={click();subject=name;active=null;answer="";selected=-1},label={Text(name)},modifier=Modifier.weight(1f)) }
-                    if(pair.size==1) Spacer(Modifier.weight(1f))
+            if(subject.isBlank()) {
+                Text("المواد الدراسية",color=fg,fontWeight=FontWeight.Bold)
+                subjects.chunked(2).forEach { pair ->
+                    Row(horizontalArrangement=Arrangement.spacedBy(6.dp),modifier=Modifier.fillMaxWidth()) {
+                        pair.forEach { name -> FilterChip(selected=false,onClick={click();subject=name;active=null;answer="";selected=-1;selectedSection="";selectedChapter="";selectedLesson=""},label={Text(name)},modifier=Modifier.weight(1f)) }
+                        if(pair.size==1) Spacer(Modifier.weight(1f))
+                    }
+                }
+            } else {
+                Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween,modifier=Modifier.fillMaxWidth()) {
+                    Text(subject,color=Color(0xFFFFC76A),fontWeight=FontWeight.Bold,fontSize=18.sp)
+                    TextButton(onClick={click();subject="";active=null;selectedSection="";selectedChapter="";selectedLesson=""}) { Text("العودة للمواد") }
                 }
             }
             if(subject.isNotBlank()) {
@@ -1189,6 +1203,28 @@ fun SmartStudyScreen(panel:Color,fg:Color,click:()->Unit,grade:String,system:Str
                         }
                     }
                 }
+                if(outline.isNotEmpty()) {
+                    Text("اختر القسم ثم الفصل ثم الدرس",color=fg,fontWeight=FontWeight.Bold)
+                    outline.forEach { section ->
+                        Card(colors=CardDefaults.cardColors(containerColor=if(selectedSection==section.title) Color(0xFF155B58) else Color(0xFF173B4A).copy(alpha=.55f)),shape=RoundedCornerShape(14.dp)) {
+                            Column(Modifier.fillMaxWidth().padding(10.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
+                                TextButton(onClick={click();selectedSection=if(selectedSection==section.title) "" else section.title;selectedChapter="";selectedLesson=""}) { Text(section.title,color=Color(0xFFFFD27D),fontWeight=FontWeight.Bold) }
+                                if(selectedSection==section.title) {
+                                    section.chapters.forEach { ch ->
+                                        OutlinedButton(onClick={click();selectedChapter=ch.title;selectedLesson=""},modifier=Modifier.fillMaxWidth()){Text(ch.title,maxLines=2)}
+                                        if(selectedChapter==ch.title) {
+                                            TextButton(onClick={click();selectedLesson=""}){Text("أسئلة الفصل كامل")}
+                                            ch.lessons.forEach { lesson -> OutlinedButton(onClick={click();selectedLesson=lesson.title},modifier=Modifier.fillMaxWidth()){Text(lesson.title,maxLines=2)} }
+                                        }
+                                    }
+                                    if(section.chapters.isEmpty()) Text("فهرس الفصول والدروس لهذا القسم سيظهر بعد مطابقته بكتاب الوزارة.",color=fg.copy(alpha=.75f),fontSize=12.sp)
+                                }
+                            }
+                        }
+                    }
+                    if(subject=="الأحياء") Text("الجيولوجيا جزء داخل الأحياء؛ أسماء دروسها وأسئلتها تنتظر مطابقة فهرس كتاب دفعة 2026/2027.",color=Color(0xFFFFC76A),fontSize=12.sp)
+                } else Text("فهرس الفصول والدروس لهذه المادة لم يُعتمد بعد من كتاب 2026/2027. لن نخترع أسماء فصول أو دروس.",color=Color(0xFFFFC76A),fontSize=12.sp)
+                if(selectedChapter.isNotBlank()) Text("نطاق التدريب: "+selectedChapter+(if(selectedLesson.isBlank()) " — الفصل كامل" else " — "+selectedLesson),color=Color(0xFFFFD27D),fontWeight=FontWeight.Bold,fontSize=12.sp)
                 Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF173B4A).copy(alpha=.72f)),shape=RoundedCornerShape(14.dp)) {
                     Column(Modifier.fillMaxWidth().padding(12.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
                         Text("تقدمك المحفوظ في المادة",color=Color.White,fontWeight=FontWeight.Bold,fontSize=13.sp)
@@ -1250,7 +1286,11 @@ fun SmartStudyScreen(panel:Color,fg:Color,click:()->Unit,grade:String,system:Str
                                     .putInt(progressKey+"_correct",correctCount).apply()
                             }
                         });Text(opt,color=fg)} }
-                        if(selected>=0){Text(if(selected==q.correctIndex)"إجابة صحيحة" else "الإجابة الصحيحة: "+q.options[q.correctIndex],color=if(selected==q.correctIndex)Color(0xFF55D6C2) else Color(0xFFFFC76A),fontWeight=FontWeight.Bold);Text(q.explanation,color=fg,fontSize=13.sp)}
+                        if(selected>=0){
+ Text(if(selected==q.correctIndex) "إجابة صحيحة" else "إجابة غير صحيحة",color=if(selected==q.correctIndex)Color(0xFF55D6C2) else Color(0xFFFF6B6B),fontWeight=FontWeight.Bold)
+ Text("الإجابة الصحيحة: "+q.options[q.correctIndex],color=Color(0xFF55D6C2),fontWeight=FontWeight.SemiBold)
+ Text(if(q.explanation.isNotBlank()) "التفسير: "+q.explanation else "لا يتوفر تفسير موثق لهذا السؤال بعد.",color=fg,fontSize=13.sp)
+}
                     } else {
                         OutlinedTextField(value=answer,onValueChange={answer=it;progressPrefs.edit().putString(progressKey + "_essay_" + q.id,it).apply()},modifier=Modifier.fillMaxWidth().heightIn(min=120.dp),label={Text("اكتب إجابتك")})
                         OutlinedButton(onClick={answerPhotoPicker.launch(arrayOf("image/*"))},modifier=Modifier.fillMaxWidth(),enabled=!photoBusy){Text("رفع صورة الحل من المعرض")}
@@ -1269,7 +1309,7 @@ fun SmartStudyScreen(panel:Color,fg:Color,click:()->Unit,grade:String,system:Str
                             },modifier=Modifier.fillMaxWidth(),enabled=!photoBusy){Text("استخراج النص من الصورة")}
                         }
                         photoMessage?.let { Text(it,color=Color(0xFFFFC76A),fontSize=12.sp) }
-                        if(answer.isNotBlank()){val result=EssayAnswerEvaluator.evaluate(q.modelAnswer,q.acceptedMethods,q.rubric,answer);Text("مؤشر تطابق الكلمات: "+result.coveragePercent+"% — مؤشر آلي مبدئي وليس درجة امتحان.",color=Color(0xFFFFC76A),fontSize=12.sp);Text("عدد الكلمات المقروءة: "+result.answerWordCount,color=fg,fontSize=11.sp);if(result.structureFeedback.isNotEmpty()){Text("ملاحظات لتحسين بناء الإجابة:",color=Color(0xFFFFC76A),fontWeight=FontWeight.Bold,fontSize=12.sp);result.structureFeedback.forEach { note -> Text("• "+note,color=fg,fontSize=12.sp) }};if(result.totalCriteria>0){Text("عناصر المراجعة التي ظهرت في إجابتك: "+result.matchedCriteria+" من "+result.totalCriteria,color=Color(0xFFFFC76A),fontSize=12.sp);if(result.missingCriteria.isNotEmpty())Text("راجع هذه العناصر: "+result.missingCriteria.joinToString(" • "),color=fg,fontSize=12.sp)};Text("نموذج الإجابة: "+q.modelAnswer,color=fg,fontSize=13.sp);Text("طرق وأفكار بديلة: "+q.acceptedMethods.joinToString(" • "),color=fg,fontSize=12.sp);Text("عناصر التقييم: "+q.rubric.joinToString(" • "),color=fg,fontSize=12.sp)}
+                        if(answer.isNotBlank()){val result=EssayAnswerEvaluator.evaluate(q.modelAnswer,q.acceptedMethods,q.rubric,answer);Text(result.assessmentLabel,color=Color(0xFFFFC76A),fontWeight=FontWeight.Bold,fontSize=12.sp);Text("أقرب إجابة مرجعية: "+(if(result.bestReferenceIndex==0) "النموذج الأساسي" else "الحل البديل رقم "+result.bestReferenceIndex),color=fg,fontSize=12.sp);Text("مؤشر تشابه لغوي مبدئي: "+result.coveragePercent+"% — ليس درجة امتحان أو حكمًا نهائيًا على المعنى.",color=fg.copy(alpha=.78f),fontSize=11.sp);Text("عدد الكلمات المقروءة: "+result.answerWordCount,color=fg,fontSize=11.sp);if(result.structureFeedback.isNotEmpty()){Text("ملاحظات لتحسين بناء الإجابة:",color=Color(0xFFFFC76A),fontWeight=FontWeight.Bold,fontSize=12.sp);result.structureFeedback.forEach { note -> Text("• "+note,color=fg,fontSize=12.sp) }};if(result.totalCriteria>0){Text("عناصر المراجعة التي ظهرت في إجابتك: "+result.matchedCriteria+" من "+result.totalCriteria,color=Color(0xFFFFC76A),fontSize=12.sp);if(result.missingCriteria.isNotEmpty())Text("راجع هذه العناصر: "+result.missingCriteria.joinToString(" • "),color=fg,fontSize=12.sp)};Text("نموذج الإجابة: "+q.modelAnswer,color=fg,fontSize=13.sp);Text("حلول بديلة مقبولة عند توثيقها: "+q.acceptedMethods.joinToString(" • ").ifBlank { "لا توجد حلول بديلة موثقة لهذا السؤال" },color=fg,fontSize=12.sp);Text("عناصر التقييم: "+q.rubric.joinToString(" • "),color=fg,fontSize=12.sp)}
                     }
                     if(q.type==BankQuestionType.ESSAY) {
                         OutlinedButton(onClick={

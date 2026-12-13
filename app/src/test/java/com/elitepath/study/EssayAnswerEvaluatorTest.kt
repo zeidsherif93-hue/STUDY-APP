@@ -97,6 +97,13 @@ class EssayAnswerEvaluatorTest {
     }
 
     @Test
+    fun alternativeSolutionsAreComparedIndependently() {
+        val result = EssayAnswerEvaluator.evaluate("حل أول يتضمن النتيجة الأساسية", listOf("طريقة ثانية مختلفة تمامًا"), listOf("النتيجة الأساسية"), "طريقة ثانية مختلفة تمامًا")
+        assertEquals(1, result.bestReferenceIndex)
+        assertEquals("استوفيت عناصر المراجعة المسجلة — راجع الحل المرجعي أيضًا", result.assessmentLabel)
+    }
+
+    @Test
     fun blankEssayGetsAStartWritingPrompt() {
         val result = EssayAnswerEvaluator.evaluate("model answer", emptyList(), emptyList(), "")
         assertTrue(result.structureFeedback.any { it.contains("ابدأ بكتابة") })
