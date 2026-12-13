@@ -190,4 +190,20 @@ class CurriculumCatalogTest {
         assertEquals(banks.first().map { it.id }, banks[2].map { it.id })
     }
 
+
+    @Test
+    fun technicalEducationMapsShowSpecializationSpecificSubjects() {
+        val industrial = CurriculumCatalog.subjects("الثاني الثانوي", "التعليم الفني", "صناعي")
+        val commercial = CurriculumCatalog.subjects("الثاني الثانوي", "التعليم الفني", "تجاري")
+        val agricultural = CurriculumCatalog.subjects("الثاني الثانوي", "التعليم الفني", "زراعي")
+        val hotel = CurriculumCatalog.subjects("الثاني الثانوي", "التعليم الفني", "فندقي")
+        val applied = CurriculumCatalog.subjects("الثاني الثانوي", "التعليم الفني", "تكنولوجيا تطبيقية")
+        assertTrue(industrial.contains("الرسم الفني"))
+        assertTrue(commercial.contains("المحاسبة"))
+        assertTrue(agricultural.contains("الإنتاج النباتي"))
+        assertTrue(hotel.contains("الخدمات الفندقية"))
+        assertTrue(applied.contains("البرمجة والتكنولوجيا"))
+        assertTrue(industrial.containsAll(listOf("اللغة العربية", "اللغة الأجنبية", "الرياضيات")))
+    }
+
 }
