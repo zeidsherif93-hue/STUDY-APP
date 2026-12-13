@@ -82,4 +82,24 @@ class EssayAnswerEvaluatorTest {
         assertEquals(100, result.coveragePercent)
     }
 
+
+    @Test
+    fun givesActionableStructureFeedbackWithoutPretendingToGradeMeaning() {
+        val result = EssayAnswerEvaluator.evaluate(
+            "Explain the causes and effects of a scientific change.",
+            listOf("cause and effect reasoning"),
+            listOf("explain a cause", "explain an effect"),
+            "Change happens."
+        )
+        assertEquals(2, result.answerWordCount)
+        assertTrue(result.structureFeedback.any { it.contains("قصيرة") })
+        assertTrue(result.structureFeedback.any { it.contains("سبب") || it.contains("النتيجة") })
+    }
+
+    @Test
+    fun blankEssayGetsAStartWritingPrompt() {
+        val result = EssayAnswerEvaluator.evaluate("model answer", emptyList(), emptyList(), "")
+        assertTrue(result.structureFeedback.any { it.contains("ابدأ بكتابة") })
+    }
+
 }
