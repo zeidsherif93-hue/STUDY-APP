@@ -15,7 +15,7 @@ object CurriculumNavigation {
     private fun s(title:String,vararg chapters:CurriculumChapter)=CurriculumSection(title,chapters.toList())
 
     fun sections(grade:String,system:String,subject:String):List<CurriculumSection> {
-        if(grade!="السادس الثانوي" || system!="التعليم العام") return emptyList()
+        if(grade!="الثالث الثانوي" || system!="التعليم العام") return emptyList()
         return when(subject) {
             "اللغة العربية" -> listOf(
                 s("النحو",c("النطق والإملاء والأبنية","همزة القطع وألف الوصل ورسم الهمزات","المشتقات العاملة واسم التفضيل","المصادر والاسم المقصور والمنقوص والممدود","المبتدأ والخبر والنواسخ","المنصوبات والمفاعيل والحال والتمييز","بناء وإعراب الأفعال ونصب وجزم المضارع","حروف الجر والممنوع من الصرف والتوابع")),
