@@ -162,4 +162,32 @@ class CurriculumCatalogTest {
         }
     }
 
+
+    @Test
+    fun thirdSecondaryEnglishHasFiftyMcqAndTwentyEssaysAcrossTracks() {
+        val tracks = listOf("علمي علوم", "علمي رياضة", "أدبي")
+        val banks = tracks.map { track ->
+            StarterQuestionBank.forSubject("الثالث الثانوي", "التعليم العام", track, "اللغة الإنجليزية")
+        }
+        banks.forEach { questions ->
+            assertEquals(70, questions.size)
+            assertEquals(50, questions.count { it.type == BankQuestionType.MCQ })
+            assertEquals(20, questions.count { it.type == BankQuestionType.ESSAY })
+            assertEquals(questions.size, questions.map { it.id }.toSet().size)
+            questions.forEach { q ->
+                assertFalse(q.sourceLabel.isBlank())
+                if (q.type == BankQuestionType.MCQ) {
+                    assertEquals(4, q.options.size)
+                    assertTrue(q.correctIndex in q.options.indices)
+                    assertFalse(q.explanation.isBlank())
+                } else {
+                    assertFalse(q.modelAnswer.isBlank())
+                    assertTrue(q.rubric.isNotEmpty())
+                }
+            }
+        }
+        assertEquals(banks.first().map { it.id }, banks[1].map { it.id })
+        assertEquals(banks.first().map { it.id }, banks[2].map { it.id })
+    }
+
 }
