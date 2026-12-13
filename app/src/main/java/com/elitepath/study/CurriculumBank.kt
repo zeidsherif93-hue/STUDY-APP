@@ -1134,7 +1134,13 @@ fun SmartStudyScreen(panel:Color,fg:Color,click:()->Unit,grade:String,system:Str
     val subjects=remember(grade,system,track){CurriculumCatalog.subjects(grade,system,track)}
     val bank=remember(grade,system,track,subject){StarterQuestionBank.forSubject(grade,system,track,subject)}
     val outline=remember(grade,system,subject){CurriculumNavigation.sections(grade,system,subject)}
-    val locationBank=bank.filter { q -> (selectedSection.isBlank() || q.section==selectedSection) && (selectedChapter.isBlank() || q.chapter==selectedChapter) && (selectedLesson.isBlank() || q.lesson==selectedLesson) }
+    // Keep untagged legacy practice visible while lesson-level tagging is being completed.
+    // Tagged questions are filtered precisely; untagged questions remain in the subject-wide bank.
+    val locationBank=bank.filter { q ->
+        (selectedSection.isBlank() || q.section.isBlank() || q.section==selectedSection) &&
+            (selectedChapter.isBlank() || q.chapter.isBlank() || q.chapter==selectedChapter) &&
+            (selectedLesson.isBlank() || q.lesson.isBlank() || q.lesson==selectedLesson)
+    }
     val progressPrefs = remember { context.getSharedPreferences("study_bank_progress", 0) }
     val progressKey = remember(grade, system, track, subject) {
         "progress_" + listOf(grade, system, track, subject).joinToString("_") { it.replace(Regex("[^\\p{L}\\p{N}]"), "_") }
@@ -1289,6 +1295,9 @@ fun SmartStudyScreen(panel:Color,fg:Color,click:()->Unit,grade:String,system:Str
                     Text("فهرس هذه المادة لم يُعتمد بعد من كتاب 2026/2027. لن نخترع أسماء فصول أو دروس.",color=Color(0xFFFFC76A),fontSize=12.sp)
                 }
                 if(selectedChapter.isNotBlank()) Text("نطاق التدريب: "+selectedChapter+(if(selectedLesson.isBlank()) " — الفصل كامل" else " — "+selectedLesson),color=Color(0xFFFFD27D),fontWeight=FontWeight.Bold,fontSize=12.sp)
+                if(bank.any { it.section.isBlank() || it.chapter.isBlank() || it.lesson.isBlank() }) {
+                    Text("بعض التدريبات الحالية مصنفة على مستوى المادة فقط، ولم تُربط بدرس بعينه بعد؛ لذلك تظل ظاهرة حتى لا تختفي الأسئلة عند اختيار فصل أو درس.",color=fg.copy(alpha=.72f),fontSize=11.sp)
+                }
                 Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF173B4A).copy(alpha=.72f)),shape=RoundedCornerShape(14.dp)) {
                     Column(Modifier.fillMaxWidth().padding(12.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
                         Text("تقدمك المحفوظ في المادة",color=Color.White,fontWeight=FontWeight.Bold,fontSize=13.sp)
