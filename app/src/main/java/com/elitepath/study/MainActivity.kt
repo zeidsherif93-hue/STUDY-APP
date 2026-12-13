@@ -74,6 +74,21 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun StudyApp() {
     val context = LocalContext.current
+    // Query installed launcher apps off the main thread once at app scope.
+    // FocusScreen is recreated during tab navigation; reuse this result when returning to Focus.
+    val installedApps by produceState(initialValue = emptyList<Pair<String, String>>(), context) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                context.packageManager.queryIntentActivities(
+                    Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),
+                    PackageManager.MATCH_ALL
+                ).map { it.activityInfo.packageName to it.loadLabel(context.packageManager).toString() }
+                    .filter { it.first != context.packageName }
+                    .distinctBy { it.first }
+                    .sortedBy { it.second.lowercase() }
+            }.getOrDefault(emptyList())
+        }
+    }
     val prefs = remember { context.getSharedPreferences("study_settings", 0) }
     val academicPrefs = remember { context.getSharedPreferences("study_academic", 0) }
     var selectedGrade by remember { mutableStateOf(academicPrefs.getString("grade", "") ?: "") }
@@ -199,7 +214,7 @@ private fun StudyApp() {
                     }
                 }
                 when (page) {
-                    0 -> FocusScreen(panel, fg, alerts, ringtoneUri, ::playClick)
+                    0 -> FocusScreen(panel, fg, alerts, ringtoneUri, installedApps, ::playClick)
                     1 -> SmartStudyScreen(panel, fg, ::playClick, selectedGrade, selectedSystem, selectedTrack, ::saveAcademic)
                     else -> SettingsScreen(panel, fg, updateStatus, updateBusy, updateUrl, ::checkUpdates, dark, { playClick(); dark = it }, sound, { playClick(); sound = it }, alerts, { enabled ->
                         playClick()
@@ -254,7 +269,7 @@ private fun StudyApp() {
 }
 
 @Composable
-private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, ringtoneUri: String?, click: () -> Unit) {
+private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, ringtoneUri: String?, installedApps: List<Pair<String, String>>, click: () -> Unit) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("study_focus", 0) }
     var allowedApps by remember { mutableStateOf(prefs.getStringSet("allowed_apps", emptySet())?.toSet() ?: emptySet()) }
@@ -282,7 +297,6 @@ private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, ringtoneUri: S
             delay(1000)
         }
     }
-    val installedApps = remember { context.packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), PackageManager.MATCH_ALL).map { it.activityInfo.packageName to it.loadLabel(context.packageManager).toString() }.filter { it.first != context.packageName }.distinctBy { it.first }.sortedBy { it.second.lowercase() } }
     var study by remember { mutableIntStateOf(prefs.getInt("study_minutes", 25)) }
     var rest by remember { mutableIntStateOf(prefs.getInt("rest_minutes", 5)) }
     var rounds by remember { mutableIntStateOf(prefs.getInt("round_count", 4)) }
