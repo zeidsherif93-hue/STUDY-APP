@@ -64,7 +64,7 @@ class CurriculumCatalogTest {
         assertEquals(50, StarterQuestionBank.TARGET_MCQ)
         assertEquals(20, StarterQuestionBank.TARGET_ESSAY)
         val history = StarterQuestionBank.forSubject(
-            "الثالث الثانوي", "التعليم العام", "أدبي", "التاريخ"
+            "الثالث الثانوي", "التعليم العام", "أدبي", "الفلسفة والمنطق"
         )
         assertTrue(history.count { it.type == BankQuestionType.MCQ } < StarterQuestionBank.TARGET_MCQ)
         assertTrue(history.count { it.type == BankQuestionType.ESSAY } < StarterQuestionBank.TARGET_ESSAY)
