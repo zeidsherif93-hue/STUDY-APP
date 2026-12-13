@@ -288,7 +288,9 @@ object StarterQuestionBank {
                 rubric = rubric, sourceLabel = "تدريب مقالي أصلي من إعداد التطبيق", sourceYear = "2026/2027"
             )
         }
-        return mcq.take(49) + essays.take(19)
+        val reverse = reverseConceptQuestions(vocabulary, "اللغة العربية", "عام", "ar")
+        val short = shortConceptEssays(vocabulary, "اللغة العربية", "عام", "ar", count = 11)
+        return mcq.take(49) + reverse + essays.take(19) + short
     }
 
     private fun englishVocabularyAndWritingExpansion(): List<BankQuestion> {
@@ -392,7 +394,9 @@ object StarterQuestionBank {
                 sourceLabel = "Original writing practice prepared by the app", sourceYear = "2026/2027"
             )
         }
-        return mcq.take(49) + essays.take(19)
+        val reverse = reverseConceptQuestions(vocabulary, "اللغة الإنجليزية", "عام", "en")
+        val short = shortConceptEssays(vocabulary, "اللغة الإنجليزية", "عام", "en", count = 11, english = true)
+        return mcq.take(49) + reverse + essays.take(19) + short
     }
 
     private fun chemistryConceptExpansion(): List<BankQuestion> {
@@ -483,7 +487,9 @@ object StarterQuestionBank {
                 sourceLabel = "تدريب مقالي كيميائي أصلي من إعداد التطبيق", sourceYear = "2026/2027"
             )
         }
-        return mcq.take(49) + essays
+        val reverse = reverseConceptQuestions(concepts, "الكيمياء", "عام", "chem")
+        val short = shortConceptEssays(concepts, "الكيمياء", "عام", "chem")
+        return mcq.take(49) + reverse + essays.take(10) + short
     }
 
     private fun physicsConceptExpansion(): List<BankQuestion> {
@@ -575,7 +581,9 @@ object StarterQuestionBank {
                 sourceLabel = "تدريب مقالي فيزيائي أصلي من إعداد التطبيق", sourceYear = "2026/2027"
             )
         }
-        return mcq.take(49) + essays
+        val reverse = reverseConceptQuestions(concepts, "الفيزياء", "عام", "phy")
+        val short = shortConceptEssays(concepts, "الفيزياء", "عام", "phy")
+        return mcq.take(49) + reverse + essays.take(10) + short
     }
 
     private fun biologyConceptExpansion(): List<BankQuestion> {
@@ -666,7 +674,9 @@ object StarterQuestionBank {
                 sourceLabel = "تدريب مقالي أحياء أصلي من إعداد التطبيق", sourceYear = "2026/2027"
             )
         }
-        return mcq.take(49) + essays.take(19)
+        val reverse = reverseConceptQuestions(concepts, "الأحياء", "عام", "bio")
+        val short = shortConceptEssays(concepts, "الأحياء", "عام", "bio")
+        return mcq.take(49) + reverse + essays.take(10) + short
     }
 
     private fun historyConceptExpansion(): List<BankQuestion> {
@@ -738,7 +748,9 @@ object StarterQuestionBank {
                 sourceLabel = "تدريب مقالي تاريخي أصلي من إعداد التطبيق", sourceYear = "2026/2027"
             )
         }
-        return mcq + essays
+        val reverse = reverseConceptQuestions(concepts, "التاريخ", "أدبي", "history")
+        val short = shortConceptEssays(concepts, "التاريخ", "أدبي", "history")
+        return mcq.take(49) + reverse + essays.take(10) + short
     }
 
     private fun geographyConceptExpansion(): List<BankQuestion> {
@@ -829,7 +841,9 @@ object StarterQuestionBank {
                 sourceLabel = "تدريب مقالي جغرافي أصلي من إعداد التطبيق", sourceYear = "2026/2027"
             )
         }
-        return mcq + essays
+        val reverse = reverseConceptQuestions(concepts, "الجغرافيا", "أدبي", "geo")
+        val short = shortConceptEssays(concepts, "الجغرافيا", "أدبي", "geo")
+        return mcq.take(49) + reverse + essays.take(10) + short
     }
 
     private fun statisticsConceptExpansion(): List<BankQuestion> {
@@ -921,7 +935,9 @@ object StarterQuestionBank {
                 sourceLabel = "تدريب مقالي إحصائي أصلي من إعداد التطبيق", sourceYear = "2026/2027"
             )
         }
-        return mcq + essays
+        val reverse = reverseConceptQuestions(concepts, "الإحصاء", "أدبي", "stats")
+        val short = shortConceptEssays(concepts, "الإحصاء", "أدبي", "stats")
+        return mcq.take(49) + reverse + essays.take(10) + short
     }
 
     private fun mathematicsExpansion(): List<BankQuestion> {
@@ -1002,6 +1018,51 @@ object StarterQuestionBank {
             essay("math_e20","احسب ∫ من 0 إلى 2 لـ (2x+1) dx.","المكامل x²+x؛ بالتعويض من 0 إلى 2 نحصل على (4+2)−0=6.",listOf("إيجاد المكامل","التعويض بالحد الأعلى","طرح قيمة الحد الأدنى"),listOf("المكامل صحيح","التعويض العلوي صحيح","الناتج النهائي 6")),
             essay("math_e21","احسب المساحة المحصورة تحت المنحنى y=x بين x=0 وx=3 ومحور x.","المساحة=∫₀³ x dx=[x²/2]₀³=9/2 وحدة مربعة.",listOf("تحديد التكامل المحدد للمساحة","إيجاد المكامل","التعويض بالحدود"),listOf("حدود التكامل صحيحة","المكامل صحيح","المساحة موجبة والناتج صحيح"))
         )
+    }
+
+    private fun reverseConceptQuestions(
+        concepts: List<List<String>>, subject: String, track: String, prefix: String, limit: Int = 21
+    ): List<BankQuestion> {
+        if (concepts.isEmpty()) return emptyList()
+        return concepts.take(limit).mapIndexed { index, pair ->
+            val correct = pair[0]
+            val distractors = listOf(1, 2, 3).map { offset ->
+                concepts[(index + offset * 7) % concepts.size][0]
+            }.filter { it != correct }.distinct().take(3)
+            val answerIndex = index % 4
+            val options = distractors.toMutableList().apply { add(answerIndex.coerceAtMost(size), correct) }
+            BankQuestion(
+                id = "${prefix}_reverse_${(index + 1).toString().padStart(2, '0')}",
+                grade = "الثالث الثانوي", system = "التعليم العام", track = track, subject = subject,
+                type = BankQuestionType.MCQ,
+                prompt = "أي مصطلح يطابق التعريف الآتي: «${pair[1]}»؟",
+                options = options, correctIndex = options.indexOf(correct),
+                explanation = "${correct}: ${pair[1]}",
+                sourceLabel = "تدريب استرجاع مفاهيم أصلي وفق موضوعات كتاب 2026/2027",
+                sourceYear = "2026/2027"
+            )
+        }
+    }
+
+    private fun shortConceptEssays(
+        concepts: List<List<String>>, subject: String, track: String, prefix: String,
+        count: Int = 20, english: Boolean = false
+    ): List<BankQuestion> {
+        return concepts.take(count).mapIndexed { index, pair ->
+            val prompt = if (english) "Explain the meaning of “${pair[0]}” and describe its role in the course."
+                else "اشرح المقصود بـ «${pair[0]}»، وبيّن أهميته أو دوره في موضوع المادة."
+            val answer = "${pair[0]}: ${pair[1]}."
+            BankQuestion(
+                id = "${prefix}_short_${(index + 1).toString().padStart(2, '0')}",
+                grade = "الثالث الثانوي", system = "التعليم العام", track = track, subject = subject,
+                type = BankQuestionType.ESSAY, prompt = prompt, modelAnswer = answer,
+                acceptedMethods = listOf(if (english) "A scientifically or grammatically accurate definition" else "تعريف صحيح للمفهوم واستخدام المصطلح بدقة"),
+                rubric = if (english) listOf("Accurate definition", "Correct terminology", "Relevant explanation")
+                    else listOf("التعريف الصحيح", "استخدام المصطلح بدقة", "توضيح علاقته بموضوع المادة"),
+                sourceLabel = if (english) "Original short-answer practice based on course skills" else "تدريب إجابة قصيرة أصلي مرتبط بموضوعات المنهج",
+                sourceYear = "2026/2027"
+            )
+        }
     }
 
     fun forSubject(grade:String,system:String,track:String,subject:String):List<BankQuestion> {
