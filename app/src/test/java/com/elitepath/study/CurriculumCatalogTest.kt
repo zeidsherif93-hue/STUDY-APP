@@ -107,4 +107,35 @@ class CurriculumCatalogTest {
         }
     }
 
+
+    @Test
+    fun curriculumMapSeparatesCommonPathwayAndNonExamSubjects() {
+        val science = CurriculumCatalog.mapFor("الثالث الثانوي", "التعليم العام", "علمي علوم")
+        val math = CurriculumCatalog.mapFor("الثالث الثانوي", "التعليم العام", "علمي رياضة")
+        assertTrue(science.commonSubjects.contains("اللغة العربية"))
+        assertTrue(science.commonSubjects.contains("اللغة الأجنبية الأولى"))
+        assertTrue(science.pathwaySubjects.contains("الأحياء"))
+        assertTrue(math.pathwaySubjects.contains("الرياضيات"))
+        assertTrue(science.nonExamSubjects.any { it.contains("غير مضافة") })
+        assertEquals(science.commonSubjects, math.commonSubjects)
+    }
+
+    @Test
+    fun everyListedGradeSystemAndTrackHasAConsistentNonEmptyCourseMap() {
+        CurriculumCatalog.grades.forEach { grade ->
+            CurriculumCatalog.systemsForGrade(grade).forEach { system ->
+                CurriculumCatalog.tracks(system, grade).forEach { track ->
+                    val map = CurriculumCatalog.mapFor(grade, system, track)
+                    assertTrue("$grade / $system / $track has no subjects", map.listedSubjects.isNotEmpty())
+                    assertEquals(map.listedSubjects.size, map.listedSubjects.distinct().size)
+                    assertTrue(map.commonSubjects.all { it in map.listedSubjects })
+                    assertTrue(map.pathwaySubjects.all { it in map.listedSubjects })
+                    assertTrue(map.nonExamSubjects.all { it in map.listedSubjects })
+                    assertTrue(map.commonSubjects.intersect(map.pathwaySubjects.toSet()).isEmpty())
+                    assertTrue(map.pathwaySubjects.intersect(map.nonExamSubjects.toSet()).isEmpty())
+                }
+            }
+        }
+    }
+
 }
