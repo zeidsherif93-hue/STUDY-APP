@@ -1,26 +1,64 @@
 package com.elitepath.study
+
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-class CurriculumCatalogTest{
- @Test fun thirdSecondaryTracksAndSubjects(){
-  assertEquals(listOf("علمي علوم","علمي رياضة","أدبي"),CurriculumCatalog.tracks("التعليم العام","الثالث الثانوي"))
-  assertTrue(CurriculumCatalog.subjects("الثالث الثانوي","التعليم العام","علمي علوم").contains("الأحياء"))
-  assertTrue(CurriculumCatalog.subjects("الثالث الثانوي","التعليم العام","علمي رياضة").contains("الرياضيات"))
-  assertTrue(CurriculumCatalog.subjects("الثالث الثانوي","التعليم العام","أدبي").contains("التاريخ"))
- }
- @Test fun mapSeparatesCommonAndPathway(){
-  val s=CurriculumCatalog.mapFor("الثالث الثانوي","التعليم العام","علمي علوم")
-  val m=CurriculumCatalog.mapFor("الثالث الثانوي","التعليم العام","علمي رياضة")
-  assertTrue(s.commonSubjects.contains("اللغة العربية"));assertTrue(s.pathwaySubjects.contains("الأحياء"));assertTrue(m.pathwaySubjects.contains("الرياضيات"));assertEquals(s.commonSubjects,m.commonSubjects)
- }
- @Test fun noUnverifiedAuthoredQuestionsAreExposed(){
-  listOf("علمي علوم" to listOf("اللغة العربية","اللغة الأجنبية الأولى","الأحياء","الكيمياء","الفيزياء"),"علمي رياضة" to listOf("اللغة العربية","اللغة الأجنبية الأولى","الرياضيات","الكيمياء","الفيزياء"),"أدبي" to listOf("اللغة العربية","اللغة الأجنبية الأولى","التاريخ","الجغرافيا","الإحصاء")).forEach{(track,subs)->subs.forEach{s->assertTrue(StarterQuestionBank.forSubject("الثالث الثانوي","التعليم العام",track,s).isEmpty())}}
- }
- @Test fun verifiedSubjectsHaveNestedOutlines(){
-  listOf("الأحياء","الفيزياء","الكيمياء").forEach{assertTrue(CurriculumNavigation.sections("الثالث الثانوي","التعليم العام",it).isNotEmpty())}
- }
- @Test fun arabicHasSeparateBranches(){
-  assertEquals(listOf("النحو","القراءة","النصوص","القصة"),CurriculumNavigation.sections("الثالث الثانوي","التعليم العام","اللغة العربية").map{it.title})
- }
+
+class CurriculumCatalogTest {
+    @Test fun thirdSecondaryTracksAndSubjects() {
+        assertEquals(listOf("علمي علوم","علمي رياضة","أدبي"),CurriculumCatalog.tracks("التعليم العام","الثالث الثانوي"))
+        assertTrue(CurriculumCatalog.subjects("الثالث الثانوي","التعليم العام","علمي علوم").contains("الأحياء"))
+        assertTrue(CurriculumCatalog.subjects("الثالث الثانوي","التعليم العام","علمي رياضة").contains("الرياضيات"))
+        assertTrue(CurriculumCatalog.subjects("الثالث الثانوي","التعليم العام","أدبي").contains("التاريخ"))
+    }
+
+    @Test fun mapSeparatesCommonAndPathway() {
+        val science=CurriculumCatalog.mapFor("الثالث الثانوي","التعليم العام","علمي علوم")
+        val math=CurriculumCatalog.mapFor("الثالث الثانوي","التعليم العام","علمي رياضة")
+        assertTrue(science.commonSubjects.contains("اللغة العربية"))
+        assertTrue(science.pathwaySubjects.contains("الأحياء"))
+        assertTrue(math.pathwaySubjects.contains("الرياضيات"))
+        assertEquals(science.commonSubjects,math.commonSubjects)
+    }
+
+    @Test fun originalPracticeBankIsVisibleForGradeTwelveSubjects() {
+        val cases=listOf(
+            Triple("علمي علوم","الأحياء","الأحياء"),
+            Triple("علمي علوم","الكيمياء","الكيمياء"),
+            Triple("علمي رياضة","الفيزياء","الفيزياء"),
+            Triple("علمي رياضة","الرياضيات","الرياضيات"),
+            Triple("أدبي","التاريخ","التاريخ"),
+            Triple("أدبي","الجغرافيا","الجغرافيا"),
+            Triple("أدبي","الإحصاء","الإحصاء"),
+            Triple("علمي علوم","عام","اللغة العربية"),
+            Triple("علمي علوم","عام","اللغة الأجنبية الأولى")
+        )
+        cases.forEach { (track,_,subject) ->
+            val questions=StarterQuestionBank.forSubject("الثالث الثانوي","التعليم العام",track,subject)
+            assertTrue("Expected visible original practice for $subject / $track",questions.isNotEmpty())
+            assertTrue("Question IDs must be unique",questions.map{it.id}.distinct().size==questions.size)
+            questions.filter{it.type==BankQuestionType.MCQ}.forEach {
+                assertTrue(it.options.size>=2)
+                assertTrue(it.correctIndex in it.options.indices)
+            }
+        }
+    }
+
+    @Test fun gradeTwelveCurriculumOutlineCoversEveryGeneralTrackSubject() {
+        val subjects=listOf("اللغة العربية","اللغة الأجنبية الأولى","الأحياء","الكيمياء","الفيزياء","الرياضيات","التاريخ","الجغرافيا","الإحصاء")
+        subjects.forEach { subject ->
+            assertFalse("Missing outline for $subject",CurriculumNavigation.sections("الثالث الثانوي","التعليم العام",subject).isEmpty())
+        }
+    }
+
+    @Test fun biologyIncludesEarthScienceWithinBiology() {
+        val sections=CurriculumNavigation.sections("الثالث الثانوي","التعليم العام","الأحياء")
+        assertTrue(sections.any{it.title.contains("علوم الأرض")})
+        assertFalse(CurriculumCatalog.subjects("الثالث الثانوي","التعليم العام","علمي علوم").contains("الجيولوجيا"))
+    }
+
+    @Test fun arabicHasSeparateBranches() {
+        assertEquals(listOf("النحو","القراءة","النصوص","القصة"),CurriculumNavigation.sections("الثالث الثانوي","التعليم العام","اللغة العربية").map{it.title})
+    }
 }
