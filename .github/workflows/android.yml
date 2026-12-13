@@ -6,11 +6,24 @@ on:
     branches: [ "main" ]
   workflow_dispatch:
     inputs:
-      publish_release:
-        description: "Publish this verified APK as the latest student update"
+      release_action:
+        description: "Choose how to manage the student release"
         required: true
-        type: boolean
-        default: false
+        type: choice
+        options: [ publish, rollback, withdraw ]
+        default: publish
+      stable_ref:
+        description: "For rollback: stable Git tag or commit SHA to rebuild (example: v20)"
+        required: false
+        type: string
+      release_tag:
+        description: "For withdraw: defective release tag to remove (example: v21)"
+        required: false
+        type: string
+      fallback_release_tag:
+        description: "Optional stable tag to mark latest after withdrawing a release"
+        required: false
+        type: string
 permissions:
   contents: read
 concurrency:
@@ -18,6 +31,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
+    if: github.event_name != 'workflow_dispatch' || inputs.release_action != 'withdraw'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -28,11 +42,28 @@ jobs:
       RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.release_action == 'rollback' && inputs.stable_ref || github.sha }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
+      - name: Validate rollback source and create a higher installable version
+        if: github.event_name == 'workflow_dispatch' && inputs.release_action == 'rollback'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STABLE_REF: ${{ inputs.stable_ref }}
+        run: |
+          set -euo pipefail
+          test -n "$STABLE_REF" || { echo "Choose a stable Git tag or commit SHA for rollback."; exit 1; }
+          LATEST_CODE=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName --jq '[.[].tagName | select(test("^v?[0-9]+$")) | sub("^v"; "") | tonumber] | if length == 0 then 0 else max end')
+          NEXT_CODE=$((LATEST_CODE + 1))
+          BASE_NAME=$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n 1)
+          test -n "$BASE_NAME"
+          sed -i -E "s/versionCode = [0-9]+/versionCode = $NEXT_CODE/" app/build.gradle.kts
+          sed -i -E "s/versionName = \"[^\"]+\"/versionName = \"${BASE_NAME}-rollback\"/" app/build.gradle.kts
+          echo "Rebuilding stable source $STABLE_REF as versionCode $NEXT_CODE so Android can install it over the faulty version."
       - name: Prepare permanent release signing key
         if: github.event_name != 'pull_request'
         run: |
@@ -57,6 +88,9 @@ jobs:
             gradle testDebugUnitTest assembleDebug
           else
             gradle testDebugUnitTest assembleDebug assembleRelease
+            VERSION_CODE=$(sed -n 's/.*versionCode = \([0-9]*\).*/\1/p' app/build.gradle.kts | head -n 1)
+            VERSION_NAME=$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n 1)
+            printf 'VERSION_CODE=%s\nVERSION_NAME=%s\n' "$VERSION_CODE" "$VERSION_NAME" > app/build/outputs/apk/release/release-metadata.env
           fi
       - name: Verify debug APK signature
         run: |
@@ -74,7 +108,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: study-app-self-use-release
-          path: app/build/outputs/apk/release/app-release.apk
+          path: |
+            app/build/outputs/apk/release/app-release.apk
+            app/build/outputs/apk/release/release-metadata.env
           if-no-files-found: error
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
@@ -83,30 +119,52 @@ jobs:
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
   publish:
-    if: github.event_name == 'workflow_dispatch' && inputs.publish_release
+    if: github.event_name == 'workflow_dispatch' && (inputs.release_action == 'publish' || inputs.release_action == 'rollback')
     needs: build
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: study-app-self-use-release
           path: release
-      - name: Publish verified APK as GitHub Release
+      - name: Publish verified APK as the latest student update
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          VERSION_CODE=$(awk -F'=' '/versionCode[[:space:]]*=/ {gsub(/[[:space:]]/,"",$2); print $2; exit}' <(curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/app/build.gradle.kts"))
-          VERSION_NAME=$(awk -F'"' '/versionName[[:space:]]*=/ {print $2; exit}' <(curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/app/build.gradle.kts"))
+          source release/release-metadata.env
           test -n "$VERSION_CODE"
           test -n "$VERSION_NAME"
           TAG="v$VERSION_CODE"
-          APK="release/app-release.apk"
-          test -s "$APK"
-          if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
-            echo "Release $TAG already exists; increment versionCode before publishing a new update."
+          test -s release/app-release.apk
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; normal updates must use a new versionCode."
             exit 1
           fi
-          gh release create "$TAG" "$APK" --repo "${{ github.repository }}" --title "STUDY SPACE $VERSION_NAME" --notes "Verified STUDY SPACE Android update. Install over the existing app to keep local data." --latest
+          NOTES="Verified STUDY SPACE Android update. Install over the existing app to keep local data."
+          if [[ "$VERSION_NAME" == *rollback* ]]; then
+            NOTES="Stable STUDY SPACE code rebuilt as a higher version so Android can update devices that already installed the faulty release. Install over the existing app."
+          fi
+          gh release create "$TAG" release/app-release.apk --repo "$GITHUB_REPOSITORY" --title "STUDY SPACE $VERSION_NAME" --notes "$NOTES" --latest
+  withdraw:
+    if: github.event_name == 'workflow_dispatch' && inputs.release_action == 'withdraw'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Withdraw defective release from student downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BAD_TAG: ${{ inputs.release_tag }}
+          FALLBACK_TAG: ${{ inputs.fallback_release_tag }}
+        run: |
+          set -euo pipefail
+          test -n "$BAD_TAG" || { echo "Enter the defective release tag to withdraw."; exit 1; }
+          gh release delete "$BAD_TAG" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag
+          if [ -n "$FALLBACK_TAG" ]; then
+            gh release edit "$FALLBACK_TAG" --repo "$GITHUB_REPOSITORY" --latest
+          fi
+          echo "The selected release is no longer offered as a student download. Already-installed copies are not remotely uninstalled; publish a rollback hotfix if they need an in-place update."
