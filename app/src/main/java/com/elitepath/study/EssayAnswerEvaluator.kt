@@ -19,7 +19,7 @@ object EssayAnswerEvaluator {
         "الذي", "التي", "الذين", "هذا", "هذه", "ذلك", "تلك", "هناك", "من", "الى", "على", "عن",
         "في", "ان", "كان", "كانت", "يكون", "تكون", "هو", "هي", "هم", "هن", "مع", "ما",
         "كما", "قد", "كل", "بعد", "قبل", "بين", "عند", "حيث", "حتى", "ثم", "او", "وهو", "وهي",
-        "the", "this", "that", "with", "from", "have", "has", "were", "was", "are", "and", "for"
+        "the", "this", "that", "with", "from", "have", "has", "were", "was", "are", "and", "for", "a", "i"
     )
 
     fun normalizeWords(text: String): List<String> {
@@ -28,11 +28,16 @@ object EssayAnswerEvaluator {
             .replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا')
             .replace('ى', 'ي').replace('ؤ', 'و').replace('ئ', 'ي')
             .replace('ة', 'ه').replace("ـ", "")
-        return Regex("[\\p{L}\\p{N}]{3,}")
+            .replace('²', '2').replace('³', '3').replace('⁴', '4')
+            .replace('⁵', '5').replace('⁶', '6').replace('⁷', '7')
+            .replace('⁸', '8').replace('⁹', '9').replace('⁰', '0')
+        return Regex("[\\p{L}\\p{N}]+")
             .findAll(normalized)
             .map { it.value }
             .map(::lightStem)
-            .filter { it !in stopWords }
+            .filter { token ->
+                token !in stopWords && (token.length >= 2 || token.matches(Regex("[a-z]")) || token.all(Char::isDigit))
+            }
             .toList()
     }
 

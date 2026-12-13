@@ -62,4 +62,24 @@ class EssayAnswerEvaluatorTest {
         assertTrue(result.matchedTerms >= 2)
     }
 
+
+    @Test
+    fun keepsSingleLetterVariablesAndNumbersInMathematicalAnswers() {
+        val result = EssayAnswerEvaluator.evaluate(
+            "dy/dx = 2x + 3",
+            "dy/dx = 2x + 3"
+        )
+        assertEquals(100, result.coveragePercent)
+        assertTrue(result.totalTerms >= 4)
+    }
+
+    @Test
+    fun normalizesSuperscriptPowersForFormulaReview() {
+        val result = EssayAnswerEvaluator.evaluate(
+            "x² + 3x + 2",
+            "x2 + 3x + 2"
+        )
+        assertEquals(100, result.coveragePercent)
+    }
+
 }
