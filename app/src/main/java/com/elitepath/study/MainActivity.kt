@@ -159,28 +159,42 @@ private fun StudyApp() {
         }) { padding ->
             Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(bg, if (dark) Color(0xFF172B3B) else Color(0xFFE6F0F4)))).padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Card(
-                    colors = CardDefaults.cardColors(containerColor = panel),
-                    shape = RoundedCornerShape(26.dp),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 5.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF102A43)),
+                    shape = RoundedCornerShape(30.dp),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 9.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Row(
-                        Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(Color(0xFF24364A), Color(0xFF172331), Color(0xFF263044)))).padding(horizontal = 20.dp, vertical = 20.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                    Column(
+                        Modifier.fillMaxWidth()
+                            .background(Brush.linearGradient(listOf(Color(0xFF102A43), Color(0xFF087F78), Color(0xFF172331))))
+                            .padding(horizontal = 20.dp, vertical = 21.dp),
+                        verticalArrangement = Arrangement.spacedBy(13.dp)
                     ) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Text("STUDY SPACE", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.8.sp)
-                            Text(listOf("التركيز", "المذاكرة الذكية", "الإعدادات")[page], color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
-                            Text("مساحتك الذكية لإنجاز أفضل", color = Color.White.copy(alpha = 0.72f), fontSize = 12.sp)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Text("STUDY SPACE  •  2026/2027", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)
+                                Text(listOf("التركيز", "المذاكرة الذكية", "الإعدادات")[page], color = Color.White, fontSize = 29.sp, fontWeight = FontWeight.ExtraBold)
+                                Text(
+                                    listOf("نظّم وقتك وابدأ جلسة إنجاز جديدة", "منهجك وأسئلتك وتقدمك في مكان واحد", "خصص تجربتك الدراسية كما تحب")[page],
+                                    color = Color.White.copy(alpha = 0.84f), fontSize = 12.sp
+                                )
+                            }
+                            Box(
+                                Modifier.size(66.dp).background(
+                                    Brush.linearGradient(listOf(Gold.copy(alpha = 0.28f), Cyan.copy(alpha = 0.24f))),
+                                    RoundedCornerShape(22.dp)
+                                ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(Icons.Default.CenterFocusStrong, contentDescription = null, tint = Gold, modifier = Modifier.size(35.dp))
+                            }
                         }
-                        Box(
-                            Modifier.size(48.dp).background(
-                                Brush.linearGradient(listOf(Cyan.copy(alpha = 0.28f), Gold.copy(alpha = 0.22f))),
-                                RoundedCornerShape(16.dp)
-                            ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(Icons.Default.CenterFocusStrong, contentDescription = null, tint = Gold, modifier = Modifier.size(27.dp))
+                        HorizontalDivider(color = Color.White.copy(alpha = 0.18f))
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                            Text("مساحتك الذكية لإنجاز أفضل", color = Color.White.copy(alpha = 0.9f), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                            Surface(color = Color.White.copy(alpha = 0.14f), shape = RoundedCornerShape(30.dp)) {
+                                Text("FOCUS  •  LEARN  •  GROW", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp))
+                            }
                         }
                     }
                 }
