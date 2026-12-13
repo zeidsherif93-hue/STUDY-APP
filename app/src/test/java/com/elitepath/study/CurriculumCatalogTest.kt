@@ -19,6 +19,12 @@ class CurriculumCatalogTest {
         assertEquals(listOf("التعليم العام","التعليم الأزهري"), CurriculumCatalog.systems)
         assertEquals(listOf("التعليم العام","التعليم الأزهري"), CurriculumCatalog.systemsForGrade("الثالث الثانوي"))
         assertEquals(listOf("علمي","أدبي"), CurriculumCatalog.tracks("التعليم الأزهري","الثالث الثانوي"))
+        assertTrue(CurriculumCatalog.systemsForGrade("الأول الثانوي").isEmpty())
+        assertTrue(CurriculumCatalog.tracks("البكالوريا المصرية","الثالث الثانوي").isEmpty())
+        assertTrue(CurriculumCatalog.tracks("التعليم الفني","الثالث الثانوي").isEmpty())
+        assertTrue(CurriculumCatalog.subjects("الثالث الثانوي","البكالوريا المصرية","الهندسة وعلوم الحاسب").isEmpty())
+        assertTrue(CurriculumCatalog.subjects("الثاني الثانوي","التعليم العام","علمي").isEmpty())
+        assertTrue(CurriculumCatalog.subjects("الثالث الثانوي","التعليم الأزهري","علمي").contains("القرآن الكريم"))
     }
 
     @Test fun mapSeparatesCommonAndPathway() {
