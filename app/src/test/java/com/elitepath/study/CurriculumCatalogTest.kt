@@ -86,4 +86,25 @@ class CurriculumCatalogTest {
         }
     }
 
+    @Test
+    fun thirdSecondaryMathScienceTrackHasExactlyFiftyMcqAndTwentyEssays() {
+        val questions = StarterQuestionBank.forSubject(
+            "الثالث الثانوي", "التعليم العام", "علمي رياضة", "الرياضيات"
+        )
+        assertEquals(70, questions.size)
+        assertEquals(50, questions.count { it.type == BankQuestionType.MCQ })
+        assertEquals(20, questions.count { it.type == BankQuestionType.ESSAY })
+        assertEquals(questions.size, questions.map { it.id }.toSet().size)
+        questions.forEach { q ->
+            assertTrue(q.sourceLabel.contains("أصلي") || q.sourceLabel.contains("إعداد التطبيق"))
+            if (q.type == BankQuestionType.MCQ) {
+                assertTrue(q.correctIndex in q.options.indices)
+                assertFalse(q.explanation.isBlank())
+            } else {
+                assertFalse(q.modelAnswer.isBlank())
+                assertTrue(q.rubric.isNotEmpty())
+            }
+        }
+    }
+
 }
