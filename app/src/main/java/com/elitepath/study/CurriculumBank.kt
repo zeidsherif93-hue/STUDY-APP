@@ -169,8 +169,8 @@ data class CurriculumMap(
 )
 
 object StarterQuestionBank {
-    const val TARGET_MCQ = 50
-    const val TARGET_ESSAY = 20
+    const val TARGET_MCQ = 70
+    const val TARGET_ESSAY = 30
     // Original starter questions. They are not represented as official past-paper questions.
     private val data = listOf(
         BankQuestion("bio1","الثالث الثانوي","التعليم العام","علمي علوم","الأحياء",BankQuestionType.MCQ,"أي الجزيئات الآتية يحمل الشفرة الوراثية في الخلية؟",listOf("DNA","الجلوكوز","الدهون الثلاثية","الماء"),0,"يحتوي DNA على المعلومات الوراثية في معظم الكائنات الحية.",sourceLabel="تدريب تأسيسي من إعداد التطبيق",sourceYear="2026/2027"),
@@ -1373,7 +1373,7 @@ fun SmartStudyScreen(panel:Color,fg:Color,click:()->Unit,grade:String,system:Str
                             }
                         }
                     } else {
-                        OutlinedTextField(value=answer,onValueChange={answer=it;progressPrefs.edit().putString(progressKey + "_essay_" + q.id,it).apply()},modifier=Modifier.fillMaxWidth().heightIn(min=120.dp),label={Text("اكتب إجابتك")})
+                        OutlinedTextField(value=answer,onValueChange={answer=it;answerConfirmed=false;progressPrefs.edit().putString(progressKey + "_essay_" + q.id,it).apply()},modifier=Modifier.fillMaxWidth().heightIn(min=120.dp),label={Text("اكتب إجابتك")})
                         OutlinedButton(onClick={answerPhotoPicker.launch(arrayOf("image/*"))},modifier=Modifier.fillMaxWidth(),enabled=!photoBusy){Text("رفع صورة الحل من المعرض")}
                         if(photoBusy) CircularProgressIndicator()
                         answerPhoto?.let { bitmap ->
