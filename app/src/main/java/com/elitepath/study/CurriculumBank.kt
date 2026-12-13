@@ -1086,9 +1086,8 @@ object StarterQuestionBank {
     }
 
     fun forSubject(grade:String,system:String,track:String,subject:String):List<BankQuestion> {
-        // Third-secondary general must contain only verified, externally sourced exam material.
-        // Never expose assistant-authored starter questions as if they belonged to this cohort.
-        if (grade == "الثالث الثانوي" && system == "التعليم العام") return emptyList()
+        // Original practice questions are shown as app-authored practice, never as official past papers.
+        // Keep the user's saved question bank visible; sourceLabel distinguishes practice from official sources.
         val subjectAliases = when (subject) {
             "اللغة الأجنبية الأولى" -> setOf("اللغة الأجنبية الأولى", "اللغة الإنجليزية")
             "اللغة الإنجليزية" -> setOf("اللغة الإنجليزية", "اللغة الأجنبية الأولى")
@@ -1220,7 +1219,7 @@ fun SmartStudyScreen(panel:Color,fg:Color,click:()->Unit,grade:String,system:Str
             }
             if(subject.isNotBlank()) {
                 if (grade == "الثالث الثانوي" && system == "التعليم العام") {
-                    Text(subject+" • بنك الأسئلة الموثقة فقط",color=Color(0xFFFFC76A),fontWeight=FontWeight.Bold)
+                    Text(subject+" • تدريبات التطبيق المتاحة",color=Color(0xFFFFC76A),fontWeight=FontWeight.Bold)
                 } else {
                     Text(subject+" • "+bank.count { it.type==BankQuestionType.MCQ }+"/"+StarterQuestionBank.TARGET_MCQ+" اختيار من متعدد، "+bank.count { it.type==BankQuestionType.ESSAY }+"/"+StarterQuestionBank.TARGET_ESSAY+" مقالي",color=Color(0xFFFFC76A),fontWeight=FontWeight.Bold)
                 }
@@ -1303,9 +1302,7 @@ fun SmartStudyScreen(panel:Color,fg:Color,click:()->Unit,grade:String,system:Str
                 if(active==null) {
                     if(shown.isEmpty()) {
                         Text(
-                            if (grade == "الثالث الثانوي" && system == "التعليم العام")
-                                "لن نضيف أسئلة من تأليف التطبيق أو ننسبها لامتحان رسمي. افتح المصادر الأصلية، ولن يظهر سؤال داخل البنك إلا بعد توثيق ملفه وسنته."
-                            else "بنك هذه المادة قيد الإعداد والمراجعة. لن نعرض أسئلة غير موثقة أو إجابات تخمينية.",
+                            "لا توجد أسئلة متاحة لهذا الاختيار حاليًا. اختر مادة أو فرعًا آخر، وسيظهر هنا فقط ما أُضيف بالفعل مع بيان مصدره.",
                             color=Color(0xFFFFC76A),fontSize=13.sp
                         )
                         if (grade == "الثالث الثانوي" && system == "التعليم العام") {
