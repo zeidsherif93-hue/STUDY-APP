@@ -1080,9 +1080,16 @@ object StarterQuestionBank {
         )
     }
 
-    fun forSubject(grade:String,system:String,track:String,subject:String):List<BankQuestion> = data.filter {
-        it.grade==grade && it.system==system && it.subject==subject &&
-            (it.track==track || it.track=="عام" || (track=="علمي رياضة" && it.track=="علمي علوم" && subject in listOf("الفيزياء","الكيمياء")))
+    fun forSubject(grade:String,system:String,track:String,subject:String):List<BankQuestion> {
+        val subjectAliases = when (subject) {
+            "اللغة الأجنبية الأولى" -> setOf("اللغة الأجنبية الأولى", "اللغة الإنجليزية")
+            "اللغة الإنجليزية" -> setOf("اللغة الإنجليزية", "اللغة الأجنبية الأولى")
+            else -> setOf(subject)
+        }
+        return data.filter {
+            it.grade==grade && it.system==system && it.subject in subjectAliases &&
+                (it.track==track || it.track=="عام" || (track=="علمي رياضة" && it.track=="علمي علوم" && subject in listOf("الفيزياء","الكيمياء")))
+        }
     }
 }
 
