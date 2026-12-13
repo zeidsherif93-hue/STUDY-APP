@@ -94,9 +94,9 @@ private fun StudyApp() {
     val savedSystem = academicPrefs.getString("system", "التعليم العام") ?: "التعليم العام"
     val initialSystem = savedSystem.takeIf { it in CurriculumCatalog.systems } ?: "التعليم العام"
     val savedTrack = academicPrefs.getString("track", "") ?: ""
-    val initialTrack = savedTrack.takeIf { it in CurriculumCatalog.tracks(initialSystem, "السادس الثانوي") }
-        ?: CurriculumCatalog.tracks(initialSystem, "السادس الثانوي").first()
-    var selectedGrade by remember { mutableStateOf("السادس الثانوي") }
+    val initialTrack = savedTrack.takeIf { it in CurriculumCatalog.tracks(initialSystem, "الثالث الثانوي") }
+        ?: CurriculumCatalog.tracks(initialSystem, "الثالث الثانوي").first()
+    var selectedGrade by remember { mutableStateOf("الثالث الثانوي") }
     var selectedSystem by remember { mutableStateOf(initialSystem) }
     var selectedTrack by remember { mutableStateOf(initialTrack) }
     fun saveAcademic(grade: String, system: String, track: String) {
