@@ -24,7 +24,8 @@ class CurriculumCatalogTest {
             "الثالث الثانوي", "التعليم العام", "أدبي", "اللغة العربية"
         )
 
-        assertEquals(listOf("ar1", "ar2"), science.map { it.id })
+        assertTrue(science.map { it.id }.containsAll(listOf("ar1", "ar2")))
+        assertEquals(72, science.size)
         assertEquals(science.map { it.id }, math.map { it.id })
         assertEquals(science.map { it.id }, literary.map { it.id })
     }
@@ -134,6 +135,29 @@ class CurriculumCatalogTest {
                     assertTrue(map.commonSubjects.intersect(map.pathwaySubjects.toSet()).isEmpty())
                     assertTrue(map.pathwaySubjects.intersect(map.nonExamSubjects.toSet()).isEmpty())
                 }
+            }
+        }
+    }
+
+
+    @Test
+    fun thirdSecondaryArabicHasFiftyMcqAndTwentyEssays() {
+        val questions = StarterQuestionBank.forSubject(
+            "الثالث الثانوي", "التعليم العام", "أدبي", "اللغة العربية"
+        )
+        assertEquals(72, questions.size)
+        assertEquals(50, questions.count { it.type == BankQuestionType.MCQ })
+        assertEquals(22, questions.count { it.type == BankQuestionType.ESSAY })
+        assertEquals(questions.size, questions.map { it.id }.toSet().size)
+        questions.forEach { q ->
+            assertFalse(q.sourceLabel.isBlank())
+            if (q.type == BankQuestionType.MCQ) {
+                assertEquals(4, q.options.size)
+                assertTrue(q.correctIndex in q.options.indices)
+                assertFalse(q.explanation.isBlank())
+            } else {
+                assertFalse(q.modelAnswer.isBlank())
+                assertTrue(q.rubric.isNotEmpty())
             }
         }
     }
