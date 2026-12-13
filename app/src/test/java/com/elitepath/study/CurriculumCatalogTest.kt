@@ -298,4 +298,26 @@ class CurriculumCatalogTest {
         }
     }
 
+
+    @Test
+    fun thirdSecondaryLiteraryGeographyHasFiftyMcqAndTwentyEssays() {
+        val questions = StarterQuestionBank.forSubject(
+            "الثالث الثانوي", "التعليم العام", "أدبي", "الجغرافيا"
+        )
+        assertEquals(70, questions.size)
+        assertEquals(50, questions.count { it.type == BankQuestionType.MCQ })
+        assertEquals(20, questions.count { it.type == BankQuestionType.ESSAY })
+        assertEquals(questions.size, questions.map { it.id }.toSet().size)
+        questions.forEach { q ->
+            if (q.type == BankQuestionType.MCQ) {
+                assertEquals(4, q.options.size)
+                assertTrue(q.correctIndex in q.options.indices)
+                assertFalse(q.explanation.isBlank())
+            } else {
+                assertFalse(q.modelAnswer.isBlank())
+                assertTrue(q.rubric.isNotEmpty())
+            }
+        }
+    }
+
 }
