@@ -26,6 +26,8 @@ import java.net.URL
 import org.json.JSONObject
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -296,11 +298,14 @@ private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, ringtoneUri: S
             }
         guardEnabled = managerEnabled || secureEnabled
     }
-    LaunchedEffect(Unit) {
-        while (true) {
-            refreshProtectionState()
-            delay(1000)
+    DisposableEffect(context) {
+        val activity = context as? ComponentActivity
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) refreshProtectionState()
         }
+        activity?.lifecycle?.addObserver(observer)
+        refreshProtectionState()
+        onDispose { activity?.lifecycle?.removeObserver(observer) }
     }
     var study by remember { mutableIntStateOf(prefs.getInt("study_minutes", 25)) }
     var rest by remember { mutableIntStateOf(prefs.getInt("rest_minutes", 5)) }
@@ -955,7 +960,7 @@ private fun SettingsScreen(panel: Color, fg: Color, updateStatus: String, update
                         .onFailure { Toast.makeText(context, "تعذر فتح رابط التحديث", Toast.LENGTH_SHORT).show() }
                 }, modifier = Modifier.fillMaxWidth()) { Text("تنزيل التحديث") }
             }
-            Text("يتم فحص الإصدارات المنشورة علنًا. عند اكتشاف تحديث، يظهر تنبيه إذا كانت صلاحية الإشعارات مفعّلة. قد يتطلب Android تأكيد التثبيت، ولن يحذف التطبيق بياناتك أثناء الفحص.", color = fg.copy(alpha = 0.72f), fontSize = 12.sp)
+            Text("يفحص التطبيق الإصدارات المنشورة عند فتحه، ويمكنك الفحص يدويًا من هنا. إذا وُجد إصدار أحدث فسيظهر تنبيه على هذا الجهاز عند السماح بالإشعارات. لا توجد إشعارات دفع فورية والتثبيت يحتاج موافقتك من Android.", color = fg.copy(alpha = 0.72f), fontSize = 12.sp)
             OutlinedButton(
                 onClick = {
                     val publishPage = Uri.parse("https://github.com/zeidsherif93-hue/STUDY-APP/actions/workflows/android.yml")
@@ -964,7 +969,7 @@ private fun SettingsScreen(panel: Color, fg: Color, updateStatus: String, update
                 },
                 modifier = Modifier.fillMaxWidth()
             ) { Text("نشر / سحب / استرجاع تحديث للطلاب") }
-            Text("بعد اختبار النسخة على جهاز المالك: افتح إدارة الإصدارات وسجّل الدخول بحساب GitHub الذي يملك صلاحية المستودع، ثم اختر publish للنشر أو rollback لاسترجاع نسخة مستقرة أو withdraw لسحب إصدار معيب. لا تُحفظ بيانات الدخول داخل التطبيق. الإشعارات والتنزيل متاحان عبر صفحة الإصدار العامة، وقد يتطلب تثبيت APK موافقة الطالب.", color = fg.copy(alpha = 0.72f), fontSize = 11.sp)
+            Text("للمالك فقط: افتح صفحة GitHub Actions وسجّل الدخول بحساب يملك المستودع، ثم شغّل سير العمل واختر publish للنشر أو rollback لبناء الإصدار المستقر برقم أعلى أو withdraw لإزالة الإصدار المعيب من التنزيل. لا تُحفظ أي مفاتيح دخول داخل التطبيق. سحب الإصدار لا يحذفه من أجهزة الطلاب التي ثبّتته بالفعل.", color = fg.copy(alpha = 0.72f), fontSize = 11.sp)
             HorizontalDivider()
             Text("اللغة الحالية: العربية", color = fg)
             Text("صلاحيات إدارة التطبيقات والإشعارات ستحتاج موافقة صريحة، وتخضع لحدود نظام Android.", color = fg, fontSize = 13.sp)
