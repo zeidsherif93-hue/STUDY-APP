@@ -316,6 +316,21 @@ private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, ringtoneUri: S
         refreshProtectionState()
         onDispose { activity?.lifecycle?.removeObserver(observer) }
     }
+    var study by remember { mutableIntStateOf(prefs.getInt("study_minutes", 25)) }
+    var rest by remember { mutableIntStateOf(prefs.getInt("rest_minutes", 5)) }
+    var rounds by remember { mutableIntStateOf(prefs.getInt("round_count", 4)) }
+    var continuous by remember { mutableStateOf(prefs.getBoolean("continuous_mode", false)) }
+    val restoredActive = remember { prefs.getBoolean("focus_active", false) }
+    val restoredDeadline = remember { prefs.getLong("focus_deadline_ms", 0L) }
+    var deadline by remember { mutableLongStateOf(restoredDeadline) }
+    var seconds by remember {
+        mutableIntStateOf(
+            if (restoredActive && restoredDeadline > 0L)
+                FocusSessionClock.remainingSeconds(restoredDeadline, System.currentTimeMillis())
+            else prefs.getInt("focus_remaining_seconds", study * 60)
+        )
+    }
+    var active by remember { mutableStateOf(restoredActive && restoredDeadline > 0L) }
     LaunchedEffect(muteNotifications) {
         prefs.edit().putBoolean("mute_notifications", muteNotifications).apply()
     }
@@ -336,21 +351,6 @@ private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, ringtoneUri: S
             prefs.edit().putBoolean("dnd_owned_by_study_space", false).apply()
         }
     }
-    var study by remember { mutableIntStateOf(prefs.getInt("study_minutes", 25)) }
-    var rest by remember { mutableIntStateOf(prefs.getInt("rest_minutes", 5)) }
-    var rounds by remember { mutableIntStateOf(prefs.getInt("round_count", 4)) }
-    var continuous by remember { mutableStateOf(prefs.getBoolean("continuous_mode", false)) }
-    val restoredActive = remember { prefs.getBoolean("focus_active", false) }
-    val restoredDeadline = remember { prefs.getLong("focus_deadline_ms", 0L) }
-    var deadline by remember { mutableLongStateOf(restoredDeadline) }
-    var seconds by remember {
-        mutableIntStateOf(
-            if (restoredActive && restoredDeadline > 0L)
-                FocusSessionClock.remainingSeconds(restoredDeadline, System.currentTimeMillis())
-            else prefs.getInt("focus_remaining_seconds", study * 60)
-        )
-    }
-    var active by remember { mutableStateOf(restoredActive && restoredDeadline > 0L) }
     var onRest by remember { mutableStateOf(prefs.getBoolean("focus_on_rest", false)) }
     var done by remember { mutableIntStateOf(prefs.getInt("focus_completed_rounds", 0)) }
     val todayKey = LocalDate.now().toString()
