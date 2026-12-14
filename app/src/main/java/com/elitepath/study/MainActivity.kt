@@ -654,7 +654,7 @@ private fun SettingsScreen(panel: Color, fg: Color, updateStatus: String, update
                         .onFailure { Toast.makeText(context, "تعذر فتح رابط التحديث", Toast.LENGTH_SHORT).show() }
                 }, modifier = Modifier.fillMaxWidth()) { Text("تنزيل التحديث") }
             }
-            Text("يفحص التطبيق الإصدارات المنشورة عند فتحه، ويمكنك الفحص يدويًا من هنا. إذا وُجد إصدار أحدث فسيظهر تنبيه على هذا الجهاز عند السماح بالإشعارات. لا توجد إشعارات دفع فورية والتثبيت يحتاج موافقتك من Android.", color = fg.copy(alpha = 0.72f), fontSize = 12.sp)
+            Text("يفحص التطبيق الإصدارات المنشورة عند فتحه، ويمكنك الفحص يدويًا من هنا. إذا وُجد إصدار أحدث فسيظهر تنبيه على هذا الجهاز عند السماح بالإشعارات. تثبيت التحديث يحتاج موافقتك من Android.", color = fg.copy(alpha = 0.72f), fontSize = 12.sp)
             HorizontalDivider()
             var ownerTokenInput by remember { mutableStateOf(OwnerTokenVault.load(context).orEmpty()) }
             var ownerTokenSaved by remember { mutableStateOf(OwnerTokenVault.load(context).orEmpty().isNotBlank()) }
