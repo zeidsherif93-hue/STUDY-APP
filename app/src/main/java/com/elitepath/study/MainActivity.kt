@@ -26,6 +26,10 @@ import java.net.URL
 import org.json.JSONObject
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -68,9 +72,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.google.firebase.messaging.FirebaseMessaging
 
-private val Ink = Color(0xFF101522)
-private val Panel = Color(0xFF1B2435)
-private val Cyan = Color(0xFF55D6C2)
+private val Ink = Color(0xFF100E18)
+private val Panel = Color(0xFF211B2A)
+private val Cyan = Color(0xFF75AFFF)
 private val Gold = Color(0xFFFFC76A)
 
 class MainActivity : ComponentActivity() {
@@ -227,14 +231,20 @@ private fun StudyApp() {
                         }
                     }
                 }
-                when (page) {
-                    0 -> FocusScreen(panel, fg, alerts, ringtoneUri, installedApps, ::playClick)
-                    else -> SettingsScreen(panel, fg, updateStatus, updateBusy, updateUrl, ::checkUpdates, dark, { playClick(); dark = it }, sound, { playClick(); sound = it }, alerts, { enabled ->
-                        playClick()
-                        if (enabled && Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                        } else alerts = enabled
-                    }, ringtoneUri, { playClick(); ringtonePicker.launch(arrayOf("audio/*")) }, selectedGrade, selectedSystem, selectedTrack, ::saveAcademic)
+                AnimatedContent(
+                    targetState = page,
+                    transitionSpec = { fadeIn(animationSpec = tween(220)) togetherWith fadeOut(animationSpec = tween(160)) },
+                    label = "studySpacePageTransition"
+                ) { targetPage ->
+                    when (targetPage) {
+                        0 -> FocusScreen(panel, fg, alerts, ringtoneUri, installedApps, ::playClick)
+                        else -> SettingsScreen(panel, fg, updateStatus, updateBusy, updateUrl, ::checkUpdates, dark, { playClick(); dark = it }, sound, { playClick(); sound = it }, alerts, { enabled ->
+                            playClick()
+                            if (enabled && Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            } else alerts = enabled
+                        }, ringtoneUri, { playClick(); ringtonePicker.launch(arrayOf("audio/*")) }, selectedGrade, selectedSystem, selectedTrack, ::saveAcademic)
+                    }
                 }
                 if (showSectionIntro) {
                     val introTitle = listOf("ابدأ جلسة تركيز", "خصص التطبيق")[page]
