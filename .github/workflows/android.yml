@@ -10,7 +10,7 @@ on:
         description: "Choose how to manage the student release"
         required: true
         type: choice
-        options: [ publish, rollback, withdraw ]
+        options: [ publish, rollback, withdraw, test_notification ]
         default: publish
       stable_ref:
         description: "For rollback: stable Git tag or commit SHA to rebuild (example: v20)"
@@ -31,7 +31,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
-    if: github.event_name != 'workflow_dispatch' || inputs.release_action != 'withdraw'
+    if: github.event_name != 'workflow_dispatch' || inputs.release_action == 'publish' || inputs.release_action == 'rollback'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -146,6 +146,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      FIREBASE_CREDENTIALS_CONFIGURED: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -171,6 +173,85 @@ jobs:
             NOTES="Stable STUDY SPACE code rebuilt as a higher version so Android can update devices that already installed the faulty release. Install over the existing app."
           fi
           gh release create "$TAG" release/app-release.apk --repo "$GITHUB_REPOSITORY" --title "STUDY SPACE $VERSION_NAME" --notes "$NOTES" --latest
+
+      - name: Authenticate Firebase for update notifications
+        id: firebase_auth
+        if: env.FIREBASE_CREDENTIALS_CONFIGURED == 'true'
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          token_format: access_token
+
+      - name: Notify students that the update is available
+        if: env.FIREBASE_CREDENTIALS_CONFIGURED == 'true'
+        env:
+          FIREBASE_ACCESS_TOKEN: ${{ steps.firebase_auth.outputs.auth_token }}
+        run: |
+          set -euo pipefail
+          PAYLOAD=$(jq -n --arg topic "study_space_updates" --arg title "تحديث جديد متاح" --arg body "تم نشر تحديث جديد من STUDY SPACE. افتح التطبيق لتنزيله." '{
+            message: {
+              topic: $topic,
+              notification: { title: $title, body: $body },
+              data: { type: "study_space_update", action: "check_update" },
+              android: { priority: "HIGH", notification: { channel_id: "study_space_updates" } }
+            }
+          }')
+          RESPONSE=$(curl --fail-with-body --silent --show-error \
+            -X POST "https://fcm.googleapis.com/v1/projects/study-space-94ece/messages:send" \
+            -H "Authorization: Bearer $FIREBASE_ACCESS_TOKEN" \
+            -H "Content-Type: application/json; charset=UTF-8" \
+            --data-binary "$PAYLOAD")
+          echo "$RESPONSE" | jq -e '.name' >/dev/null
+          echo "Firebase accepted the student update notification." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Explain why automatic notifications were skipped
+        if: env.FIREBASE_CREDENTIALS_CONFIGURED != 'true'
+        run: |
+          echo "::warning::APK published, but Firebase notification was skipped. Add the FIREBASE_SERVICE_ACCOUNT_JSON repository secret to enable student push notifications."
+          echo "Notification not sent: configure repository secret FIREBASE_SERVICE_ACCOUNT_JSON." >> "$GITHUB_STEP_SUMMARY"
+
+  notify_test:
+    if: github.event_name == 'workflow_dispatch' && inputs.release_action == 'test_notification'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      FIREBASE_CREDENTIALS_CONFIGURED: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON != '' }}
+    steps:
+      - name: Require Firebase sender credentials
+        if: env.FIREBASE_CREDENTIALS_CONFIGURED != 'true'
+        run: |
+          echo "::error::Missing repository secret FIREBASE_SERVICE_ACCOUNT_JSON."
+          exit 1
+      - name: Authenticate Firebase
+        id: firebase_auth
+        if: env.FIREBASE_CREDENTIALS_CONFIGURED == 'true'
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          token_format: access_token
+      - name: Send a test notification to subscribed students
+        if: env.FIREBASE_CREDENTIALS_CONFIGURED == 'true'
+        env:
+          FIREBASE_ACCESS_TOKEN: ${{ steps.firebase_auth.outputs.auth_token }}
+        run: |
+          set -euo pipefail
+          PAYLOAD=$(jq -n --arg topic "study_space_updates" --arg title "اختبار إشعارات STUDY SPACE" --arg body "هذه رسالة اختبار من إدارة التطبيق. لا يلزم تنزيل تحديث الآن." '{
+            message: {
+              topic: $topic,
+              notification: { title: $title, body: $body },
+              data: { type: "study_space_notification_test" },
+              android: { priority: "HIGH", notification: { channel_id: "study_space_updates" } }
+            }
+          }')
+          RESPONSE=$(curl --fail-with-body --silent --show-error \
+            -X POST "https://fcm.googleapis.com/v1/projects/study-space-94ece/messages:send" \
+            -H "Authorization: Bearer $FIREBASE_ACCESS_TOKEN" \
+            -H "Content-Type: application/json; charset=UTF-8" \
+            --data-binary "$PAYLOAD")
+          echo "$RESPONSE" | jq -e '.name' >/dev/null
+          echo "Firebase accepted the test notification. This confirms server-side acceptance, not delivery to every device." >> "$GITHUB_STEP_SUMMARY"
+
   withdraw:
     if: github.event_name == 'workflow_dispatch' && inputs.release_action == 'withdraw'
     runs-on: ubuntu-latest
