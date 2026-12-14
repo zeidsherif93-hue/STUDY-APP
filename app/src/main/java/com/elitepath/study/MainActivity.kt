@@ -682,7 +682,7 @@ private fun SettingsScreen(panel: Color, fg: Color, updateStatus: String, update
             }
             Text("إدارة نشر التحديثات للطلاب", color = fg, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Text(
-                "إعداد المالك لمرة واحدة: أنشئ رمز وصول مخصصًا لمستودع STUDY-APP، واختر صلاحية Actions: Read and write فقط. احفظه هنا؛ سيُشفّر على هذا الجهاز ولا يُضاف إلى ملف APK. لا ترسله في المحادثات.",
+                "إعداد المالك لمرة واحدة: أنشئ Fine-grained token، واختر المستودع STUDY-APP فقط، ثم Repository permissions ← Actions ← Read and write. لا تمنح صلاحيات أخرى. احفظ الرمز هنا؛ سيُشفّر على هذا الجهاز ولا يدخل في APK الذي تشاركه. لا ترسله في المحادثات.",
                 color = fg.copy(alpha = 0.76f),
                 fontSize = 12.sp
             )
@@ -735,7 +735,7 @@ private fun SettingsScreen(panel: Color, fg: Color, updateStatus: String, update
                         ownerStatus = "جارٍ اختبار صلاحية النشر..."
                         ownerScope.launch {
                             val valid = verifyStudyOwnerToken(token)
-                            ownerStatus = if (valid) "تم التأكد من صلاحية الرمز للوصول إلى إعدادات إجراءات المستودع."
+                            ownerStatus = if (valid) "تم التأكد من صلاحية الرمز للوصول إلى إجراءات مستودع STUDY-APP."
                                 else "فشل التحقق. راجع الرمز وصلاحية Actions: Read and write وإتاحة المستودع."
                             ownerBusy = false
                         }
