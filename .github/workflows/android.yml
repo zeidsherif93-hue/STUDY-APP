@@ -49,6 +49,27 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
+      - name: Assign next installable version for in-app publish
+        if: github.event_name == 'workflow_dispatch' && inputs.release_action == 'publish'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          CURRENT_CODE=$(sed -n 's/.*versionCode = \\([0-9]*\\).*/\\1/p' app/build.gradle.kts | head -n 1)
+          CURRENT_NAME=$(sed -n 's/.*versionName = "\\([^"]*\\)".*/\\1/p' app/build.gradle.kts | head -n 1)
+          test -n "$CURRENT_CODE"
+          test -n "$CURRENT_NAME"
+          LATEST_CODE=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName --jq '[.[].tagName | select(test("^v?[0-9]+$")) | sub("^v"; "") | tonumber] | if length == 0 then 0 else max end')
+          NEXT_CODE=$((LATEST_CODE + 1))
+          if [[ "$CURRENT_NAME" =~ ^([0-9]+)\\.([0-9]+)\\.([0-9]+)$ ]]; then
+            NEXT_PATCH=$((BASH_REMATCH[3] + NEXT_CODE - CURRENT_CODE))
+            NEXT_NAME="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.$NEXT_PATCH"
+          else
+            NEXT_NAME="${CURRENT_NAME}-build${NEXT_CODE}"
+          fi
+          sed -i -E "s/versionCode = [0-9]+/versionCode = $NEXT_CODE/" app/build.gradle.kts
+          sed -i -E "s/versionName = \"[^\"]+\"/versionName = \"$NEXT_NAME\"/" app/build.gradle.kts
+          echo "In-app publish will build versionCode $NEXT_CODE ($NEXT_NAME)."
       - name: Validate rollback source and create a higher installable version
         if: github.event_name == 'workflow_dispatch' && inputs.release_action == 'rollback'
         env:
