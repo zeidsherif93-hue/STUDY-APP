@@ -75,6 +75,15 @@ private val Gold = Color(0xFFFFC76A)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (Build.VERSION.SDK_INT >= 26) {
+            val channel = NotificationChannel(
+                "study_space_updates",
+                "تحديثات STUDY SPACE",
+                NotificationManager.IMPORTANCE_DEFAULT
+            ).apply { description = "تنبيهات توفر تحديثات التطبيق ورسائل الإدارة" }
+            (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+                .createNotificationChannel(channel)
+        }
         FirebaseMessaging.getInstance().subscribeToTopic("study_space_updates")
         setContent { StudyApp() }
     }
