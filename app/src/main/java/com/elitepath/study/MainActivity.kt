@@ -183,7 +183,7 @@ private fun StudyApp() {
     val bg = if (dark) Ink else Color(0xFFF2F5F8)
     val panel = if (dark) Panel else Color.White
     val fg = if (dark) Color.White else Color(0xFF172033)
-    MaterialTheme(colorScheme = if (dark) darkColorScheme(primary = Cyan, secondary = Gold, background = bg, surface = panel) else lightColorScheme(primary = Color(0xFF087F78), background = bg, surface = panel)) {
+    MaterialTheme(colorScheme = if (dark) darkColorScheme(primary = Cyan, secondary = Gold, background = bg, surface = panel) else lightColorScheme(primary = Color(0xFF7C315D), secondary = Color(0xFF4D82C3), background = bg, surface = panel)) {
         Scaffold(containerColor = bg, bottomBar = {
             NavigationBar(containerColor = panel, tonalElevation = 8.dp, windowInsets = NavigationBarDefaults.windowInsets) {
                 NavigationBarItem(page == 0, { playClick(); page = 0 }, icon = { Icon(Icons.Default.CenterFocusStrong, null) }, label = { Text("التركيز", fontWeight = if (page == 0) FontWeight.Bold else FontWeight.Medium) }, colors = NavigationBarItemDefaults.colors(selectedIconColor = Gold, selectedTextColor = Gold, indicatorColor = Cyan.copy(alpha = 0.16f), unselectedIconColor = fg.copy(alpha = 0.65f), unselectedTextColor = fg.copy(alpha = 0.65f)))
@@ -226,7 +226,7 @@ private fun StudyApp() {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                             Text("مساحتك الذكية لإنجاز أفضل", color = Color.White.copy(alpha = 0.9f), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                             Surface(color = Color.White.copy(alpha = 0.14f), shape = RoundedCornerShape(30.dp)) {
-                                Text("FOCUS  •  LEARN  •  GROW", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp))
+                                Text("FOCUS  •  RESET  •  ACHIEVE", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp))
                             }
                         }
                     }
@@ -275,7 +275,7 @@ private fun StudyApp() {
                 },
                 text = {
                     Text(
-                        "نظّم وقتك، وتدرّب حسب صفك ومادتك، وراجع إجاباتك داخل مساحة دراسية واحدة.",
+                        "نظّم وقتك، قلّل المشتتات، وتابع جلسات تركيزك داخل مساحة دراسية هادئة.",
                         color = Color.White
                     )
                 },
