@@ -26,6 +26,9 @@ import java.net.URL
 import org.json.JSONObject
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.core.content.FileProvider
+import android.content.ClipData
+import java.io.File
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.activity.compose.setContent
@@ -966,6 +969,44 @@ private fun SettingsScreen(panel: Color, fg: Color, updateStatus: String, update
             SettingRow("التنبيهات", alerts, setAlerts, fg)
             OutlinedButton(onClick = chooseRingtone, modifier = Modifier.fillMaxWidth(), enabled = alerts) { Text(if (ringtoneUri == null) "اختيار نغمة التنبيه من الجهاز" else "تغيير نغمة التنبيه") }
             Text(if (ringtoneUri == null) "سيستخدم Android نغمة الإشعارات الافتراضية." else "تم اختيار نغمة مخصصة لهذا الجهاز.", color = fg, fontSize = 12.sp)
+            HorizontalDivider()
+            var sharingApk by remember { mutableStateOf(false) }
+            val shareScope = rememberCoroutineScope()
+            Button(
+                onClick = {
+                    if (!sharingApk) {
+                        sharingApk = true
+                        shareScope.launch {
+                            val apkUri = withContext(Dispatchers.IO) {
+                                runCatching {
+                                    val source = File(context.applicationInfo.sourceDir)
+                                    val folder = File(context.cacheDir, "shared_apk").apply { mkdirs() }
+                                    val target = File(folder, "STUDY_SPACE.apk")
+                                    source.copyTo(target, overwrite = true)
+                                    FileProvider.getUriForFile(context, context.packageName + ".fileprovider", target)
+                                }.getOrNull()
+                            }
+                            sharingApk = false
+                            if (apkUri != null) {
+                                val send = Intent(Intent.ACTION_SEND).apply {
+                                    type = "application/vnd.android.package-archive"
+                                    putExtra(Intent.EXTRA_STREAM, apkUri)
+                                    clipData = ClipData.newUri(context.contentResolver, "STUDY SPACE APK", apkUri)
+                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                }
+                                context.startActivity(Intent.createChooser(send, "مشاركة STUDY SPACE"))
+                            } else {
+                                Toast.makeText(context, "تعذر تجهيز ملف المشاركة. حاول مرة أخرى.", Toast.LENGTH_LONG).show()
+                            }
+                        }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !sharingApk
+            ) {
+                Text(if (sharingApk) "جارٍ تجهيز ملف التطبيق..." else "مشاركة التطبيق APK")
+            }
+            Text("يتم تجهيز نسخة التطبيق المثبتة على جهازك لمشاركتها مع الطلاب أو المدرس.", color = fg.copy(alpha = 0.72f), fontSize = 12.sp)
             HorizontalDivider()
             Text("تحديثات التطبيق", color = fg, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Text(updateStatus, color = fg, fontSize = 13.sp)
