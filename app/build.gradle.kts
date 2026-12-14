@@ -1,4 +1,3 @@
-import java.net.URL
 import org.gradle.api.GradleException
 
 plugins {
@@ -64,23 +63,7 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
-    implementation("com.tom-roush:pdfbox-android:2.0.27.0")
-    implementation("cz.adaptech.tesseract4android:tesseract4android:4.9.0")
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
 }
 
-val ensureArabicOcrModel by tasks.registering {
-    val modelFile = layout.projectDirectory.file("src/main/assets/tessdata/ara.traineddata")
-    outputs.file(modelFile)
-    doLast {
-        val output = modelFile.asFile
-        if (!output.exists() || output.length() < 1_200_000L) {
-            output.parentFile.mkdirs()
-            URL("https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/main/ara.traineddata").openStream().use { input ->
-                output.outputStream().use { target -> input.copyTo(target) }
-            }
-        }
-    }
-}
-tasks.named("preBuild").configure { dependsOn(ensureArabicOcrModel) }
