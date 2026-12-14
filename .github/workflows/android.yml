@@ -55,14 +55,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          CURRENT_CODE=$(sed -n 's/.*versionCode = \\([0-9]*\\).*/\\1/p' app/build.gradle.kts | head -n 1)
-          CURRENT_NAME=$(sed -n 's/.*versionName = "\\([^"]*\\)".*/\\1/p' app/build.gradle.kts | head -n 1)
+          CURRENT_CODE=$(sed -n 's/.*versionCode = \([0-9]*\).*/\1/p' app/build.gradle.kts | head -n 1)
+          CURRENT_NAME=$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n 1)
           test -n "$CURRENT_CODE"
           test -n "$CURRENT_NAME"
           LATEST_CODE=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName --jq '[.[].tagName | select(test("^v?[0-9]+$")) | sub("^v"; "") | tonumber] | if length == 0 then 0 else max end')
           NEXT_CODE=$((LATEST_CODE + 1))
           if [ "$NEXT_CODE" -le "$CURRENT_CODE" ]; then NEXT_CODE=$((CURRENT_CODE + 1)); fi
-          if [[ "$CURRENT_NAME" =~ ^([0-9]+)\\.([0-9]+)\\.([0-9]+)$ ]]; then
+          if [[ "$CURRENT_NAME" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
             NEXT_PATCH=$((BASH_REMATCH[3] + NEXT_CODE - CURRENT_CODE))
             NEXT_NAME="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.$NEXT_PATCH"
           else
@@ -81,7 +81,7 @@ jobs:
           test -n "$STABLE_REF" || { echo "Choose a stable Git tag or commit SHA for rollback."; exit 1; }
           LATEST_CODE=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName --jq '[.[].tagName | select(test("^v?[0-9]+$")) | sub("^v"; "") | tonumber] | if length == 0 then 0 else max end')
           git fetch origin main --depth=1
-          MAIN_CODE=$(git show origin/main:app/build.gradle.kts | sed -n 's/.*versionCode = \\([0-9]*\\).*/\\1/p' | head -n 1)
+          MAIN_CODE=$(git show origin/main:app/build.gradle.kts | sed -n 's/.*versionCode = \([0-9]*\).*/\1/p' | head -n 1)
           test -n "$MAIN_CODE"
           BASE_CODE=$LATEST_CODE
           if [ "$MAIN_CODE" -gt "$BASE_CODE" ]; then BASE_CODE=$MAIN_CODE; fi
