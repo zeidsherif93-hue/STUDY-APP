@@ -934,7 +934,7 @@ private suspend fun pollStudyWorkflowResult(token: String, action: String, reque
         }
         kotlinx.coroutines.delay(3000)
     }
-    "تم إرسال الطلب، لكن البناء ما زال جاريًا أو تعذّر جلب نتيجته. افتح GitHub Actions للتأكد قبل اعتبار التحديث منشورًا."
+    return "تم إرسال الطلب، لكن البناء ما زال جاريًا أو تعذّر جلب نتيجته. افتح GitHub Actions للتأكد قبل اعتبار التحديث منشورًا."
 }
 
 private suspend fun fetchLatestStudyUpdate(): StudyUpdate? = runCatching {
