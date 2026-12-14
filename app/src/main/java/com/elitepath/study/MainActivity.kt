@@ -415,7 +415,15 @@ private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, ringtoneUri: S
     Card(colors = CardDefaults.cardColors(containerColor = panel), shape = RoundedCornerShape(22.dp), elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)) {
         Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text("التطبيقات المسموح بها", color = fg, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            Text(if (guardEnabled) "حماية التطبيقات مفعّلة" else "حماية التطبيقات غير مفعّلة — فعّل خدمة إمكانية الوصول", color = if (guardEnabled) Cyan else Gold, fontWeight = FontWeight.SemiBold)
+            Text(
+                when {
+                    guardEnabled -> "حماية التطبيقات مفعّلة"
+                    allowedApps.isEmpty() -> "اختار التطبيقات المسموح بها أولًا، ثم فعّل خدمة الحماية"
+                    else -> "تم حفظ ${allowedApps.size} تطبيقًا مسموحًا، لكن الحماية لن تعمل قبل تفعيل خدمة إمكانية الوصول"
+                },
+                color = if (guardEnabled) Cyan else Gold,
+                fontWeight = FontWeight.SemiBold
+            )
             OutlinedButton(onClick = { click(); refreshProtectionState(); showProtectionHelp = true }, modifier = Modifier.fillMaxWidth()) { Text(if (guardEnabled) "إدارة خدمة الحماية" else "تفعيل الحماية") }
             Card(
                 colors = CardDefaults.cardColors(containerColor = if (guardEnabled) panel else Gold.copy(alpha = 0.10f)),
@@ -495,7 +503,12 @@ private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, ringtoneUri: S
             if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                 OutlinedButton(onClick = { click(); notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS) }, modifier = Modifier.fillMaxWidth()) { Text("السماح بتنبيهات انتهاء الفترة") }
             }
-            Text("الحظر يعتمد على خدمة إمكانية الوصول وقد يتوقف إذا عُطّلت من إعدادات Android.", color = Gold, fontSize = 11.sp)
+            Text(
+                if (guardEnabled) "الحماية جاهزة. ستُطبّق قائمة السماح أثناء جلسة التركيز النشطة فقط."
+                else "مهم: اختيار التطبيقات يحفظ القائمة فقط ولا يفعّل الحماية تلقائيًا. اضغط «تفعيل الحماية» ثم فعّل خدمة STUDY SPACE من إعدادات إمكانية الوصول، وارجع للتطبيق للتأكد من ظهور «حماية التطبيقات مفعّلة».",
+                color = Gold,
+                fontSize = 11.sp
+            )
         }
     }
     if (showProtectionHelp) AlertDialog(
@@ -558,7 +571,7 @@ private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, ringtoneUri: S
             }
         },
         confirmButton = { Button(onClick = { click(); showApps = false }) { Text("تم") } },
-        dismissButton = { TextButton(onClick = { click(); context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }) { Text("تفعيل قفل التركيز") } }
+        dismissButton = { TextButton(onClick = { click(); showApps = false; context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }) { Text("فتح إعدادات تفعيل الحماية") } }
     )
     if (periodFinished) AlertDialog(
         onDismissRequest = { },
@@ -838,6 +851,7 @@ private suspend fun dispatchStudyWorkflow(
     values: Map<String, String> = emptyMap()
 ): String = withContext(Dispatchers.IO) {
     var connection: java.net.HttpURLConnection? = null
+    val requestedAt = System.currentTimeMillis() - 15000L
     try {
         connection = URL("https://api.github.com/repos/zeidsherif93-hue/STUDY-APP/actions/workflows/android.yml/dispatches")
             .openConnection() as java.net.HttpURLConnection
@@ -856,22 +870,71 @@ private suspend fun dispatchStudyWorkflow(
         connection.outputStream.use { output ->
             output.write(body.toByteArray(Charsets.UTF_8))
         }
-        when (connection.responseCode) {
-            204 -> when (action) {
-                "publish" -> "تم إرسال طلب النشر. سيظهر الإصدار للطلاب بعد نجاح البناء وفحص التوقيع."
-                "withdraw" -> "تم إرسال طلب سحب الإصدار. انتظر تأكيد اكتمال العملية."
-                else -> "تم إرسال طلب إعادة بناء الإصدار المستقر برقم أعلى."
-            }
+        val responseCode = connection.responseCode
+        connection.disconnect()
+        connection = null
+        when (responseCode) {
+            204 -> pollStudyWorkflowResult(token, action, requestedAt)
             401, 403 -> "فشل الإذن: الرمز غير صالح أو لا يملك صلاحية Actions: Read and write لهذا المستودع."
             404 -> "لم يتم العثور على سير العمل. تأكد من صلاحية الرمز وإعداد المستودع."
             422 -> "رفض GitHub الطلب. راجع رقم الإصدار أو الوسم المدخل."
-            else -> "لم يقبل GitHub الطلب الآن (HTTP ${connection.responseCode}). راجع إعدادات الرمز وحاول مرة أخرى."
+            else -> "لم يقبل GitHub الطلب الآن (HTTP $responseCode). راجع إعدادات الرمز وحاول مرة أخرى."
         }
     } catch (_: Exception) {
         "تعذر الاتصال بخدمة GitHub. تحقق من الإنترنت ثم أعد المحاولة."
     } finally {
         connection?.disconnect()
     }
+}
+
+private suspend fun pollStudyWorkflowResult(token: String, action: String, requestedAt: Long): String {
+    repeat(50) {
+        val run = withContext(Dispatchers.IO) {
+            var connection: java.net.HttpURLConnection? = null
+            try {
+                connection = URL("https://api.github.com/repos/zeidsherif93-hue/STUDY-APP/actions/workflows/android.yml/runs?branch=main&event=workflow_dispatch&per_page=10")
+                    .openConnection() as java.net.HttpURLConnection
+                connection.connectTimeout = 10000
+                connection.readTimeout = 12000
+                connection.setRequestProperty("Authorization", "Bearer $token")
+                connection.setRequestProperty("Accept", "application/vnd.github+json")
+                connection.setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
+                connection.setRequestProperty("User-Agent", "Study-Space-Android")
+                if (connection.responseCode != 200) return@withContext null
+                val json = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                val runs = json.optJSONArray("workflow_runs") ?: return@withContext null
+                var newest: JSONObject? = null
+                for (index in 0 until runs.length()) {
+                    val candidate = runs.optJSONObject(index) ?: continue
+                    val createdMillis = runCatching {
+                        java.time.Instant.parse(candidate.optString("created_at")).toEpochMilli()
+                    }.getOrDefault(0L)
+                    if (createdMillis >= requestedAt) {
+                        newest = candidate
+                        break
+                    }
+                }
+                newest
+            } catch (_: Exception) {
+                null
+            } finally {
+                connection?.disconnect()
+            }
+        }
+        if (run != null && run.optString("status") == "completed") {
+            if (run.optString("conclusion") == "success") {
+                return when (action) {
+                    "publish" -> "تم بناء التحديث وفحص توقيعه ونشره بنجاح. افتح «التحقق من وجود تحديث» داخل التطبيق لتنزيل النسخة الجديدة."
+                    "withdraw" -> "تم سحب الإصدار المحدد بنجاح من صفحة تنزيلات الطلاب."
+                    "test_notification" -> "نجح اختبار الإشعار: قبلت Firebase رسالة الاختبار."
+                    else -> "نجحت إعادة بناء الإصدار المستقر ونشره برقم إصدار أعلى."
+                }
+            }
+            return "انتهت العملية لكن GitHub سجّل فشلًا في إحدى خطواتها. لم نعتبر التحديث منشورًا؛ راجع سجل Actions لمعرفة الخطوة الفاشلة."
+        }
+        kotlinx.coroutines.delay(3000)
+    }
+    "تم إرسال الطلب، لكن البناء ما زال جاريًا أو تعذّر جلب نتيجته. افتح GitHub Actions للتأكد قبل اعتبار التحديث منشورًا."
 }
 
 private suspend fun fetchLatestStudyUpdate(): StudyUpdate? = runCatching {
