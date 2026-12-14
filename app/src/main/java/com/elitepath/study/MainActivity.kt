@@ -673,6 +673,7 @@ private fun SettingsScreen(panel: Color, fg: Color, updateStatus: String, update
                 ownerStatus = when (action) {
                     "publish" -> "جارٍ إرسال طلب بناء ونشر التحديث..."
                     "withdraw" -> "جارٍ إرسال طلب سحب الإصدار..."
+                    "test_notification" -> "جارٍ إرسال إشعار اختبار للطلاب المشتركين..."
                     else -> "جارٍ إرسال طلب استرجاع الإصدار المستقر..."
                 }
                 ownerScope.launch {
@@ -752,6 +753,12 @@ private fun SettingsScreen(panel: Color, fg: Color, updateStatus: String, update
                 modifier = Modifier.fillMaxWidth(),
                 enabled = ownerTokenSaved && !ownerBusy
             ) { Text(if (ownerBusy) "جارٍ تنفيذ العملية..." else "نشر التحديث") }
+            OutlinedButton(
+                onClick = { runOwnerWorkflow("test_notification") },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = ownerTokenSaved && !ownerBusy
+            ) { Text("اختبار إشعار الطلاب") }
+            Text("يرسل الاختبار رسالة تجريبية إلى الأجهزة المشتركة في قناة تحديثات STUDY SPACE. لا تستخدمه إلا بعد إعداد بيانات إرسال Firebase.", color = fg.copy(alpha = 0.72f), fontSize = 11.sp)
             Text("بعد الضغط، يبدأ GitHub ببناء نسخة Release وفحص توقيعها، ثم ينشرها للطلاب تلقائيًا فقط إذا نجحت الخطوات.", color = fg.copy(alpha = 0.72f), fontSize = 11.sp)
             OutlinedTextField(
                 value = withdrawTag,
