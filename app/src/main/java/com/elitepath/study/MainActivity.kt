@@ -1025,7 +1025,6 @@ private fun SettingsScreen(panel: Color, fg: Color, updateStatus: String, update
     Card(colors = CardDefaults.cardColors(containerColor = panel), shape = RoundedCornerShape(22.dp), elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)) {
         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text("تخصيص التجربة", color = fg, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-            AcademicSettingsCard(panel, fg, grade, system, track, saveAcademic)
             SettingRow("الوضع الداكن", dark, setDark, fg)
             SettingRow("صوت النقر داخل التطبيق", sound, setSound, fg)
             SettingRow("التنبيهات", alerts, setAlerts, fg)
