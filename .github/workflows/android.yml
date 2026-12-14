@@ -76,11 +76,6 @@ jobs:
           test -s "$RUNNER_TEMP/study-space-release.jks"
           chmod 600 "$RUNNER_TEMP/study-space-release.jks"
           echo "RELEASE_STORE_FILE=$RUNNER_TEMP/study-space-release.jks" >> "$GITHUB_ENV"
-      - name: Download offline Arabic OCR model
-        run: |
-          mkdir -p app/src/main/assets/tessdata
-          curl --fail --location --retry 3 https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/main/ara.traineddata -o app/src/main/assets/tessdata/ara.traineddata
-          test $(stat -c%s app/src/main/assets/tessdata/ara.traineddata) -gt 1200000
       - name: Run tests and build APKs
         run: |
           set -euo pipefail
