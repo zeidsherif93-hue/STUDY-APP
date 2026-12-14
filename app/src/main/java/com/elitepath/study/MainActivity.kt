@@ -285,6 +285,10 @@ private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, ringtoneUri: S
     var showApps by remember { mutableStateOf(false) }
     var showProtectionHelp by remember { mutableStateOf(false) }
     var guardEnabled by remember { mutableStateOf(false) }
+    var muteNotifications by remember { mutableStateOf(prefs.getBoolean("mute_notifications", false)) }
+    var notificationPolicyAccess by remember {
+        mutableStateOf((context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).isNotificationPolicyAccessGranted)
+    }
     fun refreshProtectionState() {
         val manager = context.getSystemService(android.content.Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
         val managerEnabled = manager.getEnabledAccessibilityServiceList(android.accessibilityservice.AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
@@ -303,11 +307,34 @@ private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, ringtoneUri: S
     DisposableEffect(context) {
         val activity = context as? ComponentActivity
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) refreshProtectionState()
+            if (event == Lifecycle.Event.ON_RESUME) {
+                refreshProtectionState()
+                notificationPolicyAccess = (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).isNotificationPolicyAccessGranted
+            }
         }
         activity?.lifecycle?.addObserver(observer)
         refreshProtectionState()
         onDispose { activity?.lifecycle?.removeObserver(observer) }
+    }
+    LaunchedEffect(muteNotifications) {
+        prefs.edit().putBoolean("mute_notifications", muteNotifications).apply()
+    }
+    LaunchedEffect(active, muteNotifications, notificationPolicyAccess) {
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val ownsFilter = prefs.getBoolean("dnd_owned_by_study_space", false)
+        if (active && muteNotifications && notificationPolicyAccess) {
+            if (!ownsFilter) {
+                prefs.edit()
+                    .putInt("dnd_previous_filter", manager.currentInterruptionFilter)
+                    .putBoolean("dnd_owned_by_study_space", true)
+                    .apply()
+            }
+            runCatching { manager.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_NONE) }
+        } else if (ownsFilter) {
+            val previous = prefs.getInt("dnd_previous_filter", NotificationManager.INTERRUPTION_FILTER_ALL)
+            runCatching { manager.setInterruptionFilter(previous) }
+            prefs.edit().putBoolean("dnd_owned_by_study_space", false).apply()
+        }
     }
     var study by remember { mutableIntStateOf(prefs.getInt("study_minutes", 25)) }
     var rest by remember { mutableIntStateOf(prefs.getInt("rest_minutes", 5)) }
@@ -406,6 +433,23 @@ private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, ringtoneUri: S
                         fontSize = 11.sp
                     )
                 }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("تقليل الإشعارات أثناء التركيز", color = fg, fontWeight = FontWeight.SemiBold)
+                    Text("يستخدم وضع عدم الإزعاج بعد إذنك، ويعيد الوضع السابق عند انتهاء الجلسة.", color = fg.copy(alpha = 0.72f), fontSize = 11.sp)
+                }
+                Switch(checked = muteNotifications, onCheckedChange = { click(); muteNotifications = it })
+            }
+            if (muteNotifications && !notificationPolicyAccess) {
+                OutlinedButton(
+                    onClick = {
+                        click()
+                        runCatching { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) }
+                            .onFailure { Toast.makeText(context, "تعذر فتح إعدادات عدم الإزعاج", Toast.LENGTH_SHORT).show() }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("السماح لـ STUDY SPACE بإدارة عدم الإزعاج") }
             }
             Text("اختار التطبيقات اللي تقدر تستخدمها أثناء الجلسة، مثل YouTube أو المتصفح.", color = fg)
             OutlinedButton(onClick = { click(); showApps = true }, modifier = Modifier.fillMaxWidth()) { Text("اختيار التطبيقات (" + allowedApps.size + ")") }
