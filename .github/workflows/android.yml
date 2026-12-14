@@ -225,7 +225,7 @@ jobs:
           echo "Notification not sent: configure repository secret FIREBASE_SERVICE_ACCOUNT_JSON." >> "$GITHUB_STEP_SUMMARY"
 
   notify_test:
-    if: github.event_name == 'workflow_dispatch' && inputs.release_action == 'test_notification'
+    if: (github.event_name == 'workflow_dispatch' && inputs.release_action == 'test_notification') || (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Run Firebase notification test'))
     runs-on: ubuntu-latest
     permissions:
       contents: read
