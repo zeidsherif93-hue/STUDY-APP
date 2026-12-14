@@ -56,6 +56,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
@@ -652,15 +655,126 @@ private fun SettingsScreen(panel: Color, fg: Color, updateStatus: String, update
                 }, modifier = Modifier.fillMaxWidth()) { Text("تنزيل التحديث") }
             }
             Text("يفحص التطبيق الإصدارات المنشورة عند فتحه، ويمكنك الفحص يدويًا من هنا. إذا وُجد إصدار أحدث فسيظهر تنبيه على هذا الجهاز عند السماح بالإشعارات. لا توجد إشعارات دفع فورية والتثبيت يحتاج موافقتك من Android.", color = fg.copy(alpha = 0.72f), fontSize = 12.sp)
+            HorizontalDivider()
+            var ownerTokenInput by remember { mutableStateOf(OwnerTokenVault.load(context).orEmpty()) }
+            var ownerTokenSaved by remember { mutableStateOf(OwnerTokenVault.load(context).orEmpty().isNotBlank()) }
+            var ownerBusy by remember { mutableStateOf(false) }
+            var ownerStatus by remember { mutableStateOf("إدارة النشر متاحة للمالك بعد إعداد صلاحية المستودع.") }
+            var withdrawTag by remember { mutableStateOf("") }
+            var rollbackRef by remember { mutableStateOf("") }
+            val ownerScope = rememberCoroutineScope()
+            fun runOwnerWorkflow(action: String, values: Map<String, String> = emptyMap()) {
+                val token = OwnerTokenVault.load(context)
+                if (token.isNullOrBlank() || ownerBusy) {
+                    ownerStatus = "احفظ رمز المالك أولًا."
+                    return
+                }
+                ownerBusy = true
+                ownerStatus = when (action) {
+                    "publish" -> "جارٍ إرسال طلب بناء ونشر التحديث..."
+                    "withdraw" -> "جارٍ إرسال طلب سحب الإصدار..."
+                    else -> "جارٍ إرسال طلب استرجاع الإصدار المستقر..."
+                }
+                ownerScope.launch {
+                    ownerStatus = dispatchStudyWorkflow(token, action, values)
+                    ownerBusy = false
+                }
+            }
+            Text("إدارة نشر التحديثات للطلاب", color = fg, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text(
+                "إعداد المالك لمرة واحدة: أنشئ رمز وصول مخصصًا لمستودع STUDY-APP، واختر صلاحية Actions: Read and write فقط. احفظه هنا؛ سيُشفّر على هذا الجهاز ولا يُضاف إلى ملف APK. لا ترسله في المحادثات.",
+                color = fg.copy(alpha = 0.76f),
+                fontSize = 12.sp
+            )
             OutlinedButton(
                 onClick = {
-                    val publishPage = Uri.parse("https://github.com/zeidsherif93-hue/STUDY-APP/actions/workflows/android.yml")
-                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, publishPage)) }
-                        .onFailure { Toast.makeText(context, "تعذر فتح صفحة نشر التحديث", Toast.LENGTH_SHORT).show() }
+                    runCatching {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/settings/personal-access-tokens/new")))
+                    }.onFailure { Toast.makeText(context, "تعذر فتح صفحة إعداد رمز المالك", Toast.LENGTH_SHORT).show() }
                 },
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("نشر / سحب / استرجاع تحديث للطلاب") }
-            Text("للمالك فقط: افتح صفحة GitHub Actions وسجّل الدخول بحساب يملك المستودع، ثم شغّل سير العمل واختر publish للنشر أو rollback لبناء الإصدار المستقر برقم أعلى أو withdraw لإزالة الإصدار المعيب من التنزيل. لا تُحفظ أي مفاتيح دخول داخل التطبيق. سحب الإصدار لا يحذفه من أجهزة الطلاب التي ثبّتته بالفعل.", color = fg.copy(alpha = 0.72f), fontSize = 11.sp)
+            ) { Text("إعداد رمز المالك مرة واحدة") }
+            OutlinedTextField(
+                value = ownerTokenInput,
+                onValueChange = { ownerTokenInput = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text("رمز وصول GitHub للمالك") },
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                Button(
+                    onClick = {
+                        runCatching {
+                            OwnerTokenVault.save(context, ownerTokenInput)
+                            ownerTokenSaved = true
+                            ownerStatus = "تم حفظ رمز المالك مشفرًا على هذا الجهاز."
+                        }.onFailure { ownerStatus = "تعذر حفظ الرمز. تأكد من إدخال رمز صالح." }
+                    },
+                    modifier = Modifier.weight(1f),
+                    enabled = ownerTokenInput.isNotBlank() && !ownerBusy
+                ) { Text("حفظ الرمز") }
+                OutlinedButton(
+                    onClick = {
+                        OwnerTokenVault.clear(context)
+                        ownerTokenInput = ""
+                        ownerTokenSaved = false
+                        ownerStatus = "تم مسح صلاحية المالك من هذا الجهاز."
+                    },
+                    enabled = ownerTokenSaved && !ownerBusy
+                ) { Text("مسح الرمز") }
+            }
+            OutlinedButton(
+                onClick = {
+                    val token = OwnerTokenVault.load(context)
+                    if (token.isNullOrBlank()) {
+                        ownerStatus = "احفظ رمز المالك أولًا."
+                    } else {
+                        ownerBusy = true
+                        ownerStatus = "جارٍ اختبار صلاحية النشر..."
+                        ownerScope.launch {
+                            val valid = verifyStudyOwnerToken(token)
+                            ownerStatus = if (valid) "تم التأكد من صلاحية الرمز للوصول إلى إعدادات إجراءات المستودع."
+                                else "فشل التحقق. راجع الرمز وصلاحية Actions: Read and write وإتاحة المستودع."
+                            ownerBusy = false
+                        }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = ownerTokenSaved && !ownerBusy
+            ) { Text("اختبار صلاحية المالك") }
+            Button(
+                onClick = { runOwnerWorkflow("publish") },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = ownerTokenSaved && !ownerBusy
+            ) { Text(if (ownerBusy) "جارٍ تنفيذ العملية..." else "نشر التحديث") }
+            Text("بعد الضغط، يبدأ GitHub ببناء نسخة Release وفحص توقيعها، ثم ينشرها للطلاب تلقائيًا فقط إذا نجحت الخطوات.", color = fg.copy(alpha = 0.72f), fontSize = 11.sp)
+            OutlinedTextField(
+                value = withdrawTag,
+                onValueChange = { withdrawTag = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text("رقم الإصدار المراد سحبه، مثال v24") }
+            )
+            OutlinedButton(
+                onClick = { runOwnerWorkflow("withdraw", mapOf("release_tag" to withdrawTag.trim())) },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = ownerTokenSaved && !ownerBusy && withdrawTag.isNotBlank()
+            ) { Text("سحب التحديث المحدد") }
+            OutlinedTextField(
+                value = rollbackRef,
+                onValueChange = { rollbackRef = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text("وسم أو SHA لإصدار مستقر، مثال v23") }
+            )
+            OutlinedButton(
+                onClick = { runOwnerWorkflow("rollback", mapOf("stable_ref" to rollbackRef.trim())) },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = ownerTokenSaved && !ownerBusy && rollbackRef.isNotBlank()
+            ) { Text("استرجاع إصدار مستقر") }
+            Text(ownerStatus, color = if (ownerStatus.contains("فشل") || ownerStatus.contains("تعذر")) Gold else Cyan, fontSize = 12.sp)
             HorizontalDivider()
             Text("اللغة الحالية: العربية", color = fg)
             Text("صلاحيات إدارة التطبيقات والإشعارات ستحتاج موافقة صريحة، وتخضع لحدود نظام Android.", color = fg, fontSize = 13.sp)
