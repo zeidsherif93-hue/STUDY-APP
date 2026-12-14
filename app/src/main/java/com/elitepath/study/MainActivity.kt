@@ -26,6 +26,9 @@ import java.net.URL
 import org.json.JSONObject
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.core.content.FileProvider
 import android.content.ClipData
 import java.io.File
@@ -188,11 +191,11 @@ private fun StudyApp() {
                     colors = CardDefaults.cardColors(containerColor = Color(0xFF102A43)),
                     shape = RoundedCornerShape(30.dp),
                     elevation = CardDefaults.cardElevation(defaultElevation = 9.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().animateContentSize(animationSpec = tween(420))
                 ) {
                     Column(
                         Modifier.fillMaxWidth()
-                            .background(Brush.linearGradient(listOf(Color(0xFF102A43), Color(0xFF087F78), Color(0xFF172331))))
+                            .background(Brush.linearGradient(listOf(Color(0xFF241324), Color(0xFF56314D), Color(0xFF172B43))))
                             .padding(horizontal = 20.dp, vertical = 21.dp),
                         verticalArrangement = Arrangement.spacedBy(13.dp)
                     ) {
@@ -344,8 +347,8 @@ private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, ringtoneUri: S
                     .putBoolean("dnd_owned_by_study_space", true)
                     .apply()
             }
-            runCatching { manager.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_NONE) }
-        } else if (ownsFilter) {
+            runCatching { manager.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY) }
+        } else if (ownsFilter && notificationPolicyAccess) {
             val previous = prefs.getInt("dnd_previous_filter", NotificationManager.INTERRUPTION_FILTER_ALL)
             runCatching { manager.setInterruptionFilter(previous) }
             prefs.edit().putBoolean("dnd_owned_by_study_space", false).apply()
@@ -457,9 +460,14 @@ private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, ringtoneUri: S
             Text(if (onRest) "وقت الراحة" else "جلسة التركيز", color = fg, fontSize = 21.sp, fontWeight = FontWeight.Bold)
             val periodDuration = (if (onRest) rest else study) * 60
             val timerProgress = if (periodDuration > 0) 1f - seconds.toFloat() / periodDuration.toFloat() else 0f
+            val animatedTimerProgress by animateFloatAsState(
+                targetValue = timerProgress.coerceIn(0f, 1f),
+                animationSpec = tween(durationMillis = 320),
+                label = "focusTimerProgress"
+            )
             Box(Modifier.size(176.dp), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(
-                    progress = timerProgress.coerceIn(0f, 1f),
+                    progress = animatedTimerProgress,
                     modifier = Modifier.fillMaxSize(),
                     strokeWidth = 10.dp,
                     color = if (onRest) Cyan else Gold,
