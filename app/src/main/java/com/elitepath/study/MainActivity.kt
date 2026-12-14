@@ -793,6 +793,68 @@ private fun SettingRow(label: String, value: Boolean, change: (Boolean) -> Unit,
 
 private data class StudyUpdate(val versionCode: Int, val versionName: String, val apkUrl: String)
 
+private suspend fun verifyStudyOwnerToken(token: String): Boolean = withContext(Dispatchers.IO) {
+    var connection: java.net.HttpURLConnection? = null
+    try {
+        connection = URL("https://api.github.com/repos/zeidsherif93-hue/STUDY-APP/actions/workflows/android.yml")
+            .openConnection() as java.net.HttpURLConnection
+        connection.requestMethod = "GET"
+        connection.connectTimeout = 10000
+        connection.readTimeout = 12000
+        connection.setRequestProperty("Authorization", "Bearer $token")
+        connection.setRequestProperty("Accept", "application/vnd.github+json")
+        connection.setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
+        connection.setRequestProperty("User-Agent", "Study-Space-Android")
+        connection.responseCode == 200
+    } catch (_: Exception) {
+        false
+    } finally {
+        connection?.disconnect()
+    }
+}
+
+private suspend fun dispatchStudyWorkflow(
+    token: String,
+    action: String,
+    values: Map<String, String> = emptyMap()
+): String = withContext(Dispatchers.IO) {
+    var connection: java.net.HttpURLConnection? = null
+    try {
+        connection = URL("https://api.github.com/repos/zeidsherif93-hue/STUDY-APP/actions/workflows/android.yml/dispatches")
+            .openConnection() as java.net.HttpURLConnection
+        connection.requestMethod = "POST"
+        connection.doOutput = true
+        connection.connectTimeout = 12000
+        connection.readTimeout = 15000
+        connection.setRequestProperty("Authorization", "Bearer $token")
+        connection.setRequestProperty("Accept", "application/vnd.github+json")
+        connection.setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
+        connection.setRequestProperty("Content-Type", "application/json")
+        connection.setRequestProperty("User-Agent", "Study-Space-Android")
+        val inputs = JSONObject().put("release_action", action)
+        values.forEach { (key, value) -> inputs.put(key, value) }
+        val body = JSONObject().put("ref", "main").put("inputs", inputs).toString()
+        connection.outputStream.use { output ->
+            output.write(body.toByteArray(Charsets.UTF_8))
+        }
+        when (connection.responseCode) {
+            204 -> when (action) {
+                "publish" -> "تم إرسال طلب النشر. سيظهر الإصدار للطلاب بعد نجاح البناء وفحص التوقيع."
+                "withdraw" -> "تم إرسال طلب سحب الإصدار. انتظر تأكيد اكتمال العملية."
+                else -> "تم إرسال طلب إعادة بناء الإصدار المستقر برقم أعلى."
+            }
+            401, 403 -> "فشل الإذن: الرمز غير صالح أو لا يملك صلاحية Actions: Read and write لهذا المستودع."
+            404 -> "لم يتم العثور على سير العمل. تأكد من صلاحية الرمز وإعداد المستودع."
+            422 -> "رفض GitHub الطلب. راجع رقم الإصدار أو الوسم المدخل."
+            else -> "لم يقبل GitHub الطلب الآن (HTTP ${connection.responseCode}). راجع إعدادات الرمز وحاول مرة أخرى."
+        }
+    } catch (_: Exception) {
+        "تعذر الاتصال بخدمة GitHub. تحقق من الإنترنت ثم أعد المحاولة."
+    } finally {
+        connection?.disconnect()
+    }
+}
+
 private suspend fun fetchLatestStudyUpdate(): StudyUpdate? = runCatching {
     val connection = URL("https://api.github.com/repos/zeidsherif93-hue/STUDY-APP/releases/latest")
         .openConnection() as java.net.HttpURLConnection
