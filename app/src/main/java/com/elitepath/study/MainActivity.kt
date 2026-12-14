@@ -659,7 +659,7 @@ private fun SettingsScreen(panel: Color, fg: Color, updateStatus: String, update
             var ownerTokenInput by remember { mutableStateOf(OwnerTokenVault.load(context).orEmpty()) }
             var ownerTokenSaved by remember { mutableStateOf(OwnerTokenVault.load(context).orEmpty().isNotBlank()) }
             var ownerBusy by remember { mutableStateOf(false) }
-            var ownerStatus by remember { mutableStateOf("إدارة النشر متاحة للمالك بعد إعداد صلاحية المستودع.") }
+            var ownerStatus by remember { mutableStateOf(if (ownerTokenSaved) "تم العثور على رمز المالك المحفوظ على هذا الجهاز." else "إدارة النشر متاحة للمالك بعد إعداد صلاحية المستودع.") }
             var withdrawTag by remember { mutableStateOf("") }
             var rollbackRef by remember { mutableStateOf("") }
             val ownerScope = rememberCoroutineScope()
@@ -696,7 +696,10 @@ private fun SettingsScreen(panel: Color, fg: Color, updateStatus: String, update
             ) { Text("إعداد رمز المالك مرة واحدة") }
             OutlinedTextField(
                 value = ownerTokenInput,
-                onValueChange = { ownerTokenInput = it },
+                onValueChange = {
+                    ownerTokenInput = it
+                    ownerTokenSaved = it == OwnerTokenVault.load(context)
+                },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 label = { Text("رمز وصول GitHub للمالك") },
