@@ -256,7 +256,7 @@ jobs:
           )
           credentials.refresh(Request())
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write("auth_token=" + credentials.token + "\\n")
+              output.write("auth_token=" + credentials.token + "\n")
           PY
       - name: Send a test notification to subscribed students
         if: env.FIREBASE_CREDENTIALS_CONFIGURED == 'true'
