@@ -9,6 +9,14 @@ import android.os.SystemClock
 class FocusGuardService : AccessibilityService() {
     private var lastBlockedPackage: String? = null
     private var lastBlockedAt: Long = 0L
+    private var homePackageName: String? = null
+
+    override fun onServiceConnected() {
+        super.onServiceConnected()
+        val homeIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+        homePackageName = packageManager.resolveActivity(homeIntent, PackageManager.MATCH_DEFAULT_ONLY)
+            ?.activityInfo?.packageName
+    }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
@@ -18,10 +26,7 @@ class FocusGuardService : AccessibilityService() {
         val pkg = event.packageName?.toString() ?: return
         if (pkg == packageName || pkg == "com.android.systemui" || pkg == "com.android.settings") return
 
-        val homeIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-        val homePackage = packageManager.resolveActivity(homeIntent, PackageManager.MATCH_DEFAULT_ONLY)
-            ?.activityInfo?.packageName
-        if (pkg == homePackage) return
+        if (pkg == homePackageName) return
 
         val allowed = prefs.getStringSet("allowed_apps", emptySet()) ?: emptySet()
         if (pkg in allowed) return
@@ -32,7 +37,7 @@ class FocusGuardService : AccessibilityService() {
         lastBlockedAt = now
 
         val block = Intent(this, BlockedActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NO_ANIMATION)
             .putExtra("blocked_package", pkg)
         startActivity(block)
     }
