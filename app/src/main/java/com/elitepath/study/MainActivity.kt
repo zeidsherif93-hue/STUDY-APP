@@ -1,14 +1,11 @@
 package com.elitepath.study
 
 import android.net.Uri
-import android.graphics.Bitmap
 import android.content.Intent
-import android.content.ContentValues
 import android.content.ComponentName
 import android.content.pm.PackageManager
 import android.view.accessibility.AccessibilityManager
 import android.provider.Settings
-import android.provider.MediaStore
 import android.os.Bundle
 import android.media.AudioManager
 import android.media.ToneGenerator
@@ -19,7 +16,6 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.AlarmManager
 import android.content.Context
-import android.media.RingtoneManager
 import android.os.Build
 import java.time.LocalDate
 import java.net.URL
@@ -47,7 +43,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CenterFocusStrong
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.foundation.lazy.LazyColumn
@@ -60,9 +55,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.foundation.Image
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
