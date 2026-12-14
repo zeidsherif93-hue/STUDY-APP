@@ -387,7 +387,26 @@ private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, ringtoneUri: S
         Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text("التطبيقات المسموح بها", color = fg, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Text(if (guardEnabled) "حماية التطبيقات مفعّلة" else "حماية التطبيقات غير مفعّلة — فعّل خدمة إمكانية الوصول", color = if (guardEnabled) Cyan else Gold, fontWeight = FontWeight.SemiBold)
-            OutlinedButton(onClick = { click(); refreshProtectionState(); showProtectionHelp = true }, modifier = Modifier.fillMaxWidth()) { Text(if (guardEnabled) "إدارة خدمة الحماية" else "حل مشكلة تفعيل الحماية") }
+            OutlinedButton(onClick = { click(); refreshProtectionState(); showProtectionHelp = true }, modifier = Modifier.fillMaxWidth()) { Text(if (guardEnabled) "إدارة خدمة الحماية" else "تفعيل الحماية") }
+            Card(
+                colors = CardDefaults.cardColors(containerColor = if (guardEnabled) panel else Gold.copy(alpha = 0.10f)),
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Text("لو خيار تفعيل الحماية مش بيشتغل", color = fg, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text(
+                        "جرّب تسمح بالإعدادات المقيّدة يدويًا: افتح إعدادات الهاتف ← التطبيقات أو إدارة التطبيقات ← STUDY SPACE ← اضغط على ⋮ أعلى الشاشة ← السماح بالإعدادات المقيّدة. بعد كده ارجع إلى إمكانية الوصول وفعّل خدمة STUDY SPACE.",
+                        color = fg,
+                        fontSize = 12.sp
+                    )
+                    Text(
+                        "قد تختلف أسماء القوائم حسب نوع الهاتف وإصدار Android. لو الخيار مش ظاهر، افتح «معلومات التطبيق» من الزر أعلاه ثم راجع قائمة ⋮.",
+                        color = fg.copy(alpha = 0.76f),
+                        fontSize = 11.sp
+                    )
+                }
+            }
             Text("اختار التطبيقات اللي تقدر تستخدمها أثناء الجلسة، مثل YouTube أو المتصفح.", color = fg)
             OutlinedButton(onClick = { click(); showApps = true }, modifier = Modifier.fillMaxWidth()) { Text("اختيار التطبيقات (" + allowedApps.size + ")") }
             if (allowedApps.isNotEmpty()) installedApps.filter { it.first in allowedApps }.forEach { app -> Text("✓ " + app.second, color = Cyan) }
