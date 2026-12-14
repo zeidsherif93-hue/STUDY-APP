@@ -177,8 +177,7 @@ private fun StudyApp() {
         Scaffold(containerColor = bg, bottomBar = {
             NavigationBar(containerColor = panel, tonalElevation = 8.dp, windowInsets = NavigationBarDefaults.windowInsets) {
                 NavigationBarItem(page == 0, { playClick(); page = 0 }, icon = { Icon(Icons.Default.CenterFocusStrong, null) }, label = { Text("التركيز", fontWeight = if (page == 0) FontWeight.Bold else FontWeight.Medium) }, colors = NavigationBarItemDefaults.colors(selectedIconColor = Gold, selectedTextColor = Gold, indicatorColor = Cyan.copy(alpha = 0.16f), unselectedIconColor = fg.copy(alpha = 0.65f), unselectedTextColor = fg.copy(alpha = 0.65f)))
-                NavigationBarItem(page == 1, { playClick(); page = 1 }, icon = { Icon(Icons.Default.AutoAwesome, null) }, label = { Text("المذاكرة الذكية", fontWeight = if (page == 1) FontWeight.Bold else FontWeight.Medium) }, colors = NavigationBarItemDefaults.colors(selectedIconColor = Gold, selectedTextColor = Gold, indicatorColor = Cyan.copy(alpha = 0.16f), unselectedIconColor = fg.copy(alpha = 0.65f), unselectedTextColor = fg.copy(alpha = 0.65f)))
-                NavigationBarItem(page == 2, { playClick(); page = 2 }, icon = { Icon(Icons.Default.Settings, null) }, label = { Text("الإعدادات", fontWeight = if (page == 2) FontWeight.Bold else FontWeight.Medium) }, colors = NavigationBarItemDefaults.colors(selectedIconColor = Gold, selectedTextColor = Gold, indicatorColor = Cyan.copy(alpha = 0.16f), unselectedIconColor = fg.copy(alpha = 0.65f), unselectedTextColor = fg.copy(alpha = 0.65f)))
+                NavigationBarItem(page == 1, { playClick(); page = 1 }, icon = { Icon(Icons.Default.Settings, null) }, label = { Text("الإعدادات", fontWeight = if (page == 1) FontWeight.Bold else FontWeight.Medium) }, colors = NavigationBarItemDefaults.colors(selectedIconColor = Gold, selectedTextColor = Gold, indicatorColor = Cyan.copy(alpha = 0.16f), unselectedIconColor = fg.copy(alpha = 0.65f), unselectedTextColor = fg.copy(alpha = 0.65f)))
             }
         }) { padding ->
             Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(bg, if (dark) Color(0xFF172B3B) else Color(0xFFE6F0F4)))).padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -197,9 +196,9 @@ private fun StudyApp() {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                 Text("STUDY SPACE  •  2026/2027", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)
-                                Text(listOf("التركيز", "المذاكرة الذكية", "الإعدادات")[page], color = Color.White, fontSize = 29.sp, fontWeight = FontWeight.ExtraBold)
+                                Text(listOf("التركيز", "الإعدادات")[page], color = Color.White, fontSize = 29.sp, fontWeight = FontWeight.ExtraBold)
                                 Text(
-                                    listOf("نظّم وقتك وابدأ جلسة إنجاز جديدة", "منهجك وأسئلتك وتقدمك في مكان واحد", "خصص تجربتك الدراسية كما تحب")[page],
+                                    listOf("نظّم وقتك وابدأ جلسة إنجاز جديدة", "خصص تجربتك الدراسية كما تحب")[page],
                                     color = Color.White.copy(alpha = 0.84f), fontSize = 12.sp
                                 )
                             }
@@ -224,7 +223,6 @@ private fun StudyApp() {
                 }
                 when (page) {
                     0 -> FocusScreen(panel, fg, alerts, ringtoneUri, installedApps, ::playClick)
-                    1 -> SmartStudyScreen(panel, fg, ::playClick, selectedGrade, selectedSystem, selectedTrack, ::saveAcademic)
                     else -> SettingsScreen(panel, fg, updateStatus, updateBusy, updateUrl, ::checkUpdates, dark, { playClick(); dark = it }, sound, { playClick(); sound = it }, alerts, { enabled ->
                         playClick()
                         if (enabled && Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
@@ -233,10 +231,9 @@ private fun StudyApp() {
                     }, ringtoneUri, { playClick(); ringtonePicker.launch(arrayOf("audio/*")) }, selectedGrade, selectedSystem, selectedTrack, ::saveAcademic)
                 }
                 if (showSectionIntro) {
-                    val introTitle = listOf("ابدأ جلسة تركيز", "تدرّب من بنك الأسئلة", "خصص التطبيق")[page]
+                    val introTitle = listOf("ابدأ جلسة تركيز", "خصص التطبيق")[page]
                     val introText = listOf(
                         "حدد التطبيقات المسموح بها واضبط مدة الدراسة والراحة. تفعيل خدمة إمكانية الوصول اختياري ويخضع لقيود Android.",
-                        "اختر سنتك ونظامك وشعبتك أول مرة، ثم اختر المادة وابدأ التدريب من بنك الأسئلة. يمكنك تغيير إعدادك الدراسي من الإعدادات.",
                         "غيّر المظهر والصوت والتنبيهات. يتم حفظ اختيارات المظهر والصوت والتنبيهات على هذا الجهاز."
                     )[page]
                     AlertDialog(
