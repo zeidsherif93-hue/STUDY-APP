@@ -60,6 +60,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.google.firebase.messaging.FirebaseMessaging
 
 private val Ink = Color(0xFF101522)
 private val Panel = Color(0xFF1B2435)
@@ -69,6 +70,7 @@ private val Gold = Color(0xFFFFC76A)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        FirebaseMessaging.getInstance().subscribeToTopic("study_space_updates")
         setContent { StudyApp() }
     }
 }

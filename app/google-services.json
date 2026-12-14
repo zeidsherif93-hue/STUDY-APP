@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "914394656422",
+    "project_id": "study-space-94ece",
+    "storage_bucket": "study-space-94ece.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:914394656422:android:5d5a46d01741a340478e67",
+        "android_client_info": {
+          "package_name": "com.elitepath.study"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB7ur2LNhxEV2VxDivL3ILw4Z-aU0lcFec"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
