@@ -704,6 +704,7 @@ private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, ringtoneUri: S
 }
 
 }
+}
 
 @Composable
 private fun SettingsScreen(panel: Color, fg: Color, updateStatus: String, updateBusy: Boolean, updateUrl: String?, checkUpdates: () -> Unit, dark: Boolean, setDark: (Boolean) -> Unit, sound: Boolean, setSound: (Boolean) -> Unit, alerts: Boolean, setAlerts: (Boolean) -> Unit, ringtoneUri: String?, chooseRingtone: () -> Unit) {
