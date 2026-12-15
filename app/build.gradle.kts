@@ -43,7 +43,8 @@ android {
     buildTypes {
         getByName("release") {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("release")
+            // CI signs the unsigned APK once with apksigner, explicitly enabling V1 and V2.
+            signingConfig = null
         }
     }
     buildFeatures {
