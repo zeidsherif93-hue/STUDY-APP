@@ -770,18 +770,23 @@ private fun SettingsScreen(panel: Color, fg: Color, updateStatus: String, update
                 modifier = Modifier.fillMaxWidth(),
                 enabled = ownerTokenSaved && !ownerBusy
             ) { Text("اختبار صلاحية المالك") }
+            OutlinedButton(
+                onClick = { runOwnerWorkflow("prepare") },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = ownerTokenSaved && !ownerBusy
+            ) { Text(if (ownerBusy) "جارٍ تنفيذ العملية..." else "تجهيز تحديث للتجربة") }
             Button(
                 onClick = { runOwnerWorkflow("publish") },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = ownerTokenSaved && !ownerBusy
-            ) { Text(if (ownerBusy) "جارٍ تنفيذ العملية..." else "نشر التحديث") }
+            ) { Text("نشر التحديث للطلاب") }
             OutlinedButton(
                 onClick = { runOwnerWorkflow("test_notification") },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = ownerTokenSaved && !ownerBusy
             ) { Text("اختبار إشعار الطلاب") }
             Text("يرسل الاختبار رسالة تجريبية إلى الأجهزة المشتركة في قناة تحديثات STUDY SPACE. لا تستخدمه إلا بعد إعداد بيانات إرسال Firebase.", color = fg.copy(alpha = 0.72f), fontSize = 13.sp)
-            Text("بعد الضغط، يبدأ GitHub ببناء نسخة Release وفحص توقيعها، ثم ينشرها للطلاب تلقائيًا فقط إذا نجحت الخطوات.", color = fg.copy(alpha = 0.72f), fontSize = 13.sp)
+            Text("جهّز نسخة تجريبية أولًا واختبرها على جهازك. لن تُنشر للطلاب ولن يصلهم إشعار إلا عند الضغط على «نشر التحديث للطلاب». زر النشر يبني ويفحص ثم ينشر بعد نجاح الفحوصات.", color = fg.copy(alpha = 0.72f), fontSize = 13.sp)
             OutlinedTextField(
                 value = withdrawTag,
                 onValueChange = { withdrawTag = it },
@@ -924,7 +929,7 @@ private suspend fun pollStudyWorkflowResult(token: String, action: String, reque
         if (run != null && run.optString("status") == "completed") {
             if (run.optString("conclusion") == "success") {
                 return when (action) {
-                    "publish" -> "تم بناء التحديث وفحص توقيعه ونشره بنجاح. افتح «التحقق من وجود تحديث» داخل التطبيق لتنزيل النسخة الجديدة."
+                    "prepare" -> "تم تجهيز APK تجريبي وفحص توقيعه. لم يُنشر للطلاب ولم يُرسل إشعار. نزّله من GitHub Actions > Artifacts لاختباره على جهازك."\n                    "publish" -> "تم بناء التحديث وفحص توقيعه ونشره للطلاب بنجاح. افتح «التحقق من وجود تحديث» لتنزيل النسخة المنشورة."
                     "withdraw" -> "تم سحب الإصدار المحدد بنجاح من صفحة تنزيلات الطلاب."
                     "test_notification" -> "نجح اختبار الإشعار: قبلت Firebase رسالة الاختبار."
                     else -> "نجحت إعادة بناء الإصدار المستقر ونشره برقم إصدار أعلى."
