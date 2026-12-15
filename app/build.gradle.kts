@@ -25,6 +25,9 @@ android {
                 storePassword = releaseStorePassword
                 keyAlias = releaseKeyAlias
                 keyPassword = releaseKeyPassword
+                // Keep both APK signature schemes enabled for broader installer compatibility.
+                enableV1Signing = true
+                enableV2Signing = true
             }
         }
     }
