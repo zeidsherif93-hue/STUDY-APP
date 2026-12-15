@@ -460,6 +460,10 @@ private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, ringtoneUri: S
                         Surface(color = Gold.copy(alpha = 0.13f), shape = RoundedCornerShape(30.dp)) { Text("${allowedApps.size} محدد", color = Gold, fontWeight = FontWeight.Bold, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)) }
                     }
                     Text("التطبيقات المسموح بها", color = fg, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF172238)), shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Cyan.copy(alpha = 0.20f), RoundedCornerShape(24.dp))) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
                 when {
                     guardEnabled -> "حماية التطبيقات مفعّلة"
@@ -507,6 +511,10 @@ private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, ringtoneUri: S
                     modifier = Modifier.fillMaxWidth()
                 ) { Text("السماح لـ STUDY SPACE بإدارة عدم الإزعاج") }
             }
+                }
+            }
+            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF172238)), shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Gold.copy(alpha = 0.20f), RoundedCornerShape(24.dp))) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("اختار التطبيقات اللي تقدر تستخدمها أثناء الجلسة، مثل YouTube أو المتصفح.", color = fg, fontSize = 14.sp)
             OutlinedButton(onClick = { click(); showApps = true }, modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(20.dp)) {
                 Text("اختيار التطبيقات (" + allowedApps.size + ")", fontWeight = FontWeight.Bold)
