@@ -56,14 +56,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          CURRENT_CODE=$(sed -n 's/.*versionCode = \([0-9]*\).*/\1/p' app/build.gradle.kts | head -n 1)
-          CURRENT_NAME=$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n 1)
+          CURRENT_CODE=$(sed -n 's/.*versionCode = \\([0-9]*\\).*/\\1/p' app/build.gradle.kts | head -n 1)
+          CURRENT_NAME=$(sed -n 's/.*versionName = "\\([^"]*\\)".*/\\1/p' app/build.gradle.kts | head -n 1)
           test -n "$CURRENT_CODE"
           test -n "$CURRENT_NAME"
           LATEST_CODE=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName --jq '[.[].tagName | select(test("^v?[0-9]+$")) | sub("^v"; "") | tonumber] | if length == 0 then 0 else max end')
           NEXT_CODE=$((LATEST_CODE + 1))
           if [ "$NEXT_CODE" -le "$CURRENT_CODE" ]; then NEXT_CODE=$((CURRENT_CODE + 1)); fi
-          if [[ "$CURRENT_NAME" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+          if [[ "$CURRENT_NAME" =~ ^([0-9]+)\\.([0-9]+)\\.([0-9]+)$ ]]; then
             NEXT_PATCH=$((BASH_REMATCH[3] + NEXT_CODE - CURRENT_CODE))
             NEXT_NAME="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.$NEXT_PATCH"
           else
@@ -82,12 +82,12 @@ jobs:
           test -n "$STABLE_REF" || { echo "Choose a stable Git tag or commit SHA for rollback."; exit 1; }
           LATEST_CODE=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName --jq '[.[].tagName | select(test("^v?[0-9]+$")) | sub("^v"; "") | tonumber] | if length == 0 then 0 else max end')
           git fetch origin main --depth=1
-          MAIN_CODE=$(git show origin/main:app/build.gradle.kts | sed -n 's/.*versionCode = \([0-9]*\).*/\1/p' | head -n 1)
+          MAIN_CODE=$(git show origin/main:app/build.gradle.kts | sed -n 's/.*versionCode = \\([0-9]*\\).*/\\1/p' | head -n 1)
           test -n "$MAIN_CODE"
           BASE_CODE=$LATEST_CODE
           if [ "$MAIN_CODE" -gt "$BASE_CODE" ]; then BASE_CODE=$MAIN_CODE; fi
           NEXT_CODE=$((BASE_CODE + 1))
-          BASE_NAME=$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n 1)
+          BASE_NAME=$(sed -n 's/.*versionName = "\\([^"]*\\)".*/\\1/p' app/build.gradle.kts | head -n 1)
           test -n "$BASE_NAME"
           sed -i -E "s/versionCode = [0-9]+/versionCode = $NEXT_CODE/" app/build.gradle.kts
           sed -i -E "s/versionName = \"[^\"]+\"/versionName = \"${BASE_NAME}-rollback\"/" app/build.gradle.kts
@@ -111,10 +111,28 @@ jobs:
             gradle testDebugUnitTest assembleDebug
           else
             gradle testDebugUnitTest assembleDebug assembleRelease
-            VERSION_CODE=$(sed -n 's/.*versionCode = \([0-9]*\).*/\1/p' app/build.gradle.kts | head -n 1)
-            VERSION_NAME=$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n 1)
-            printf 'VERSION_CODE=%s\nVERSION_NAME=%s\n' "$VERSION_CODE" "$VERSION_NAME" > app/build/outputs/apk/release/release-metadata.env
+            VERSION_CODE=$(sed -n 's/.*versionCode = \\([0-9]*\\).*/\\1/p' app/build.gradle.kts | head -n 1)
+            VERSION_NAME=$(sed -n 's/.*versionName = "\\([^"]*\\)".*/\\1/p' app/build.gradle.kts | head -n 1)
+            printf 'VERSION_CODE=%s\\nVERSION_NAME=%s\\n' "$VERSION_CODE" "$VERSION_NAME" > app/build/outputs/apk/release/release-metadata.env
           fi
+      - name: Sign release APK once with V1 and V2
+        if: github.event_name != 'pull_request'
+        run: |
+          set -euo pipefail
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
+          UNSIGNED="app/build/outputs/apk/release/app-release-unsigned.apk"
+          SIGNED="app/build/outputs/apk/release/app-release.apk"
+          test -x "$APKSIGNER"
+          test -s "$UNSIGNED"
+          "$APKSIGNER" sign \\
+            --ks "$RELEASE_STORE_FILE" \\
+            --ks-key-alias "$RELEASE_KEY_ALIAS" \\
+            --ks-pass env:RELEASE_STORE_PASSWORD \\
+            --key-pass env:RELEASE_KEY_PASSWORD \\
+            --v1-signing-enabled true \\
+            --v2-signing-enabled true \\
+            --out "$SIGNED" "$UNSIGNED"
+          test -s "$SIGNED"
       - name: Verify debug APK signature
         run: |
           set -euo pipefail
@@ -180,9 +198,9 @@ jobs:
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$TAG" release/app-release.apk --repo "$GITHUB_REPOSITORY" --clobber
           else
-            gh release create "$TAG" release/app-release.apk --repo "$GITHUB_REPOSITORY" \
-              --title "OWNER PREVIEW — STUDY SPACE $VERSION_NAME" \
-              --notes "Private workflow purpose: owner testing link only. This is a prerelease and is NOT the student update channel. Students are not notified." \
+            gh release create "$TAG" release/app-release.apk --repo "$GITHUB_REPOSITORY" \\
+              --title "OWNER PREVIEW — STUDY SPACE $VERSION_NAME" \\
+              --notes "Private workflow purpose: owner testing link only. This is a prerelease and is NOT the student update channel. Students are not notified." \\
               --prerelease --target "$GITHUB_SHA"
           fi
           APK_URL="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/app-release.apk"
@@ -206,7 +224,7 @@ jobs:
           )
           credentials.refresh(Request())
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write("auth_token=" + credentials.token + "\n")
+              output.write("auth_token=" + credentials.token + "\\n")
           PY
       - name: Notify owner that the direct preview APK is ready
         if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.release_action == 'prepare')
@@ -223,10 +241,10 @@ jobs:
               android: { priority: "HIGH", notification: { channel_id: "study_space_updates" } }
             }
           }')
-          RESPONSE=$(curl --fail-with-body --silent --show-error \
-            -X POST "https://fcm.googleapis.com/v1/projects/study-space-94ece/messages:send" \
-            -H "Authorization: Bearer $FIREBASE_ACCESS_TOKEN" \
-            -H "Content-Type: application/json; charset=UTF-8" \
+          RESPONSE=$(curl --fail-with-body --silent --show-error \\
+            -X POST "https://fcm.googleapis.com/v1/projects/study-space-94ece/messages:send" \\
+            -H "Authorization: Bearer $FIREBASE_ACCESS_TOKEN" \\
+            -H "Content-Type: application/json; charset=UTF-8" \\
             --data-binary "$PAYLOAD")
           echo "$RESPONSE" | jq -e '.name' >/dev/null
           echo "Firebase accepted the owner-only notification with the direct APK URL." >> "$GITHUB_STEP_SUMMARY"
@@ -284,7 +302,7 @@ jobs:
           )
           credentials.refresh(Request())
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write("auth_token=" + credentials.token + "\n")
+              output.write("auth_token=" + credentials.token + "\\n")
           PY
 
       - name: Notify students that the update is available
@@ -301,10 +319,10 @@ jobs:
               android: { priority: "HIGH", notification: { channel_id: "study_space_updates" } }
             }
           }')
-          RESPONSE=$(curl --fail-with-body --silent --show-error \
-            -X POST "https://fcm.googleapis.com/v1/projects/study-space-94ece/messages:send" \
-            -H "Authorization: Bearer $FIREBASE_ACCESS_TOKEN" \
-            -H "Content-Type: application/json; charset=UTF-8" \
+          RESPONSE=$(curl --fail-with-body --silent --show-error \\
+            -X POST "https://fcm.googleapis.com/v1/projects/study-space-94ece/messages:send" \\
+            -H "Authorization: Bearer $FIREBASE_ACCESS_TOKEN" \\
+            -H "Content-Type: application/json; charset=UTF-8" \\
             --data-binary "$PAYLOAD")
           echo "$RESPONSE" | jq -e '.name' >/dev/null
           echo "Firebase accepted the student update notification." >> "$GITHUB_STEP_SUMMARY"
@@ -347,7 +365,7 @@ jobs:
           )
           credentials.refresh(Request())
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write("auth_token=" + credentials.token + "\n")
+              output.write("auth_token=" + credentials.token + "\\n")
           PY
       - name: Send a test notification to subscribed students
         if: env.FIREBASE_CREDENTIALS_CONFIGURED == 'true'
@@ -357,16 +375,15 @@ jobs:
           set -euo pipefail
           PAYLOAD=$(jq -n --arg topic "study_space_updates" --arg title "اختبار إشعارات STUDY SPACE" --arg body "هذه رسالة اختبار من إدارة التطبيق. لا يلزم تنزيل تحديث الآن." '{
             message: {
-              topic: $topic,
               notification: { title: $title, body: $body },
               data: { type: "study_space_notification_test" },
               android: { priority: "HIGH", notification: { channel_id: "study_space_updates" } }
             }
           }')
-          RESPONSE=$(curl --fail-with-body --silent --show-error \
-            -X POST "https://fcm.googleapis.com/v1/projects/study-space-94ece/messages:send" \
-            -H "Authorization: Bearer $FIREBASE_ACCESS_TOKEN" \
-            -H "Content-Type: application/json; charset=UTF-8" \
+          RESPONSE=$(curl --fail-with-body --silent --show-error \\
+            -X POST "https://fcm.googleapis.com/v1/projects/study-space-94ece/messages:send" \\
+            -H "Authorization: Bearer $FIREBASE_ACCESS_TOKEN" \\
+            -H "Content-Type: application/json; charset=UTF-8" \\
             --data-binary "$PAYLOAD")
           echo "$RESPONSE" | jq -e '.name' >/dev/null
           echo "Firebase accepted the test notification. This confirms server-side acceptance, not delivery to every device." >> "$GITHUB_STEP_SUMMARY"
