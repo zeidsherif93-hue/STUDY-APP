@@ -34,8 +34,8 @@ android {
         applicationId = "com.elitepath.study"
         minSdk = 26
         targetSdk = 35
-        versionCode = 24
-        versionName = "0.9.15"
+        versionCode = 28
+        versionName = "0.9.19"
     }
     buildTypes {
         getByName("release") {
