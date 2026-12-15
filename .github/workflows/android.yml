@@ -120,6 +120,26 @@ jobs:
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
           test -n "$APKSIGNER"
           "$APKSIGNER" verify --verbose app/build/outputs/apk/debug/app-debug.apk
+      - name: Enforce V1 and V2 release APK signatures
+        if: github.event_name != 'pull_request'
+        env:
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
+          INPUT_APK="app/build/outputs/apk/release/app-release.apk"
+          OUTPUT_APK="app/build/outputs/apk/release/app-release-v1v2.apk"
+          "$APKSIGNER" sign \\
+            --ks "$RELEASE_STORE_FILE" \\
+            --ks-key-alias "$RELEASE_KEY_ALIAS" \\
+            --ks-pass env:RELEASE_STORE_PASSWORD \\
+            --key-pass env:RELEASE_KEY_PASSWORD \\
+            --v1-signing-enabled true \\
+            --v2-signing-enabled true \\
+            --out "$OUTPUT_APK" "$INPUT_APK"
+          mv "$OUTPUT_APK" "$INPUT_APK"
       - name: Verify release APK signature
         if: github.event_name != 'pull_request'
         run: |
