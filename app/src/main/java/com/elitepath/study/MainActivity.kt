@@ -941,7 +941,8 @@ private suspend fun pollStudyWorkflowResult(token: String, action: String, reque
         if (run != null && run.optString("status") == "completed") {
             if (run.optString("conclusion") == "success") {
                 return when (action) {
-                    "prepare" -> "تم تجهيز APK تجريبي وفحص توقيعه. لم يُنشر للطلاب ولم يُرسل إشعار. نزّله من GitHub Actions > Artifacts لاختباره على جهازك."\n                    "publish" -> "تم بناء التحديث وفحص توقيعه ونشره للطلاب بنجاح. افتح «التحقق من وجود تحديث» لتنزيل النسخة المنشورة."
+                    "prepare" -> "تم تجهيز APK تجريبي وفحص توقيعه. لم يُنشر للطلاب ولم يُرسل إشعار. نزّله من GitHub Actions > Artifacts لاختباره على جهازك."
+                    "publish" -> "تم بناء التحديث وفحص توقيعه ونشره للطلاب بنجاح. افتح «التحقق من وجود تحديث» لتنزيل النسخة المنشورة."
                     "withdraw" -> "تم سحب الإصدار المحدد بنجاح من صفحة تنزيلات الطلاب."
                     "test_notification" -> "نجح اختبار الإشعار: قبلت Firebase رسالة الاختبار."
                     else -> "نجحت إعادة بناء الإصدار المستقر ونشره برقم إصدار أعلى."
