@@ -188,13 +188,13 @@ private fun StudyApp() {
                 ) {
                     Column(
                         Modifier.fillMaxWidth()
-                            .background(Brush.linearGradient(listOf(Color(0xFF241324), Color(0xFF56314D), Color(0xFF172B43))))
+                            .background(Brush.linearGradient(listOf(Color(0xFF3B172D), Color(0xFF702744), Color(0xFF203653))))
                             .padding(horizontal = 20.dp, vertical = 21.dp),
                         verticalArrangement = Arrangement.spacedBy(13.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                Text("STUDY SPACE  •  2026/2027", color = Gold, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)
+                                Text("STUDY SPACE  •  2026/2027", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)
                                 Text(listOf("التركيز", "الإعدادات")[page], color = Color.White, fontSize = 29.sp, fontWeight = FontWeight.ExtraBold)
                                 Text(
                                     listOf("نظّم وقتك وابدأ جلسة إنجاز جديدة", "خصص تجربتك الدراسية كما تحب")[page],
@@ -213,9 +213,9 @@ private fun StudyApp() {
                         }
                         HorizontalDivider(color = Color.White.copy(alpha = 0.18f))
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                            Text("مساحتك الذكية لإنجاز أفضل", color = Color.White.copy(alpha = 0.9f), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                            Text("مساحتك الذكية لإنجاز أفضل", color = Color.White.copy(alpha = 0.9f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                             Surface(color = Color.White.copy(alpha = 0.14f), shape = RoundedCornerShape(30.dp)) {
-                                Text("FOCUS  •  RESET  •  ACHIEVE", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp))
+                                Text("FOCUS  •  RESET  •  ACHIEVE", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp))
                             }
                         }
                     }
@@ -440,14 +440,14 @@ private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, ringtoneUri: S
                     Text(
                         "قد تختلف أسماء القوائم حسب نوع الهاتف وإصدار Android. لو الخيار مش ظاهر، افتح «معلومات التطبيق» من الزر أعلاه ثم راجع قائمة ⋮.",
                         color = fg.copy(alpha = 0.76f),
-                        fontSize = 15.sp
+                        fontSize = 13.sp
                     )
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text("تقليل الإشعارات أثناء التركيز", color = fg, fontWeight = FontWeight.SemiBold)
-                    Text("يستخدم وضع عدم الإزعاج بعد إذنك، ويعيد الوضع السابق عند انتهاء الجلسة.", color = fg.copy(alpha = 0.72f), fontSize = 15.sp)
+                    Text("يستخدم وضع عدم الإزعاج بعد إذنك، ويعيد الوضع السابق عند انتهاء الجلسة.", color = fg.copy(alpha = 0.72f), fontSize = 13.sp)
                 }
                 Switch(checked = muteNotifications, onCheckedChange = { click(); muteNotifications = it })
             }
@@ -507,7 +507,7 @@ private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, ringtoneUri: S
                 if (guardEnabled) "الحماية جاهزة. ستُطبّق قائمة السماح أثناء جلسة التركيز النشطة فقط."
                 else "مهم: اختيار التطبيقات يحفظ القائمة فقط ولا يفعّل الحماية تلقائيًا. اضغط «تفعيل الحماية» ثم فعّل خدمة STUDY SPACE من إعدادات إمكانية الوصول، وارجع للتطبيق للتأكد من ظهور «حماية التطبيقات مفعّلة».",
                 color = Gold,
-                fontSize = 15.sp
+                fontSize = 13.sp
             )
         }
     }
@@ -528,7 +528,7 @@ private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, ringtoneUri: S
                     Text(
                         "على Android 13 أو أحدث: افتح معلومات تطبيق STUDY SPACE، واضغط القائمة ⋮ ثم السماح بالإعدادات المقيّدة (Allow restricted settings)، وبعدها ارجع وفعّل الخدمة من إمكانية الوصول.",
                         color = Gold,
-                        fontSize = 15.sp
+                        fontSize = 14.sp
                     )
                 }
             }
@@ -666,7 +666,7 @@ private fun SettingsScreen(panel: Color, fg: Color, updateStatus: String, update
             Text("يتم تجهيز نسخة التطبيق المثبتة على جهازك لمشاركتها مع الطلاب أو المدرس.", color = fg.copy(alpha = 0.72f), fontSize = 14.sp)
             HorizontalDivider()
             Text("تحديثات التطبيق", color = fg, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            Text(updateStatus, color = fg, fontSize = 15.sp)
+            Text(updateStatus, color = fg, fontSize = 14.sp)
             OutlinedButton(onClick = checkUpdates, enabled = !updateBusy, modifier = Modifier.fillMaxWidth()) {
                 Text(if (updateBusy) "جارٍ الفحص..." else "التحقق من وجود تحديث")
             }
@@ -780,8 +780,8 @@ private fun SettingsScreen(panel: Color, fg: Color, updateStatus: String, update
                 modifier = Modifier.fillMaxWidth(),
                 enabled = ownerTokenSaved && !ownerBusy
             ) { Text("اختبار إشعار الطلاب") }
-            Text("يرسل الاختبار رسالة تجريبية إلى الأجهزة المشتركة في قناة تحديثات STUDY SPACE. لا تستخدمه إلا بعد إعداد بيانات إرسال Firebase.", color = fg.copy(alpha = 0.72f), fontSize = 15.sp)
-            Text("بعد الضغط، يبدأ GitHub ببناء نسخة Release وفحص توقيعها، ثم ينشرها للطلاب تلقائيًا فقط إذا نجحت الخطوات.", color = fg.copy(alpha = 0.72f), fontSize = 15.sp)
+            Text("يرسل الاختبار رسالة تجريبية إلى الأجهزة المشتركة في قناة تحديثات STUDY SPACE. لا تستخدمه إلا بعد إعداد بيانات إرسال Firebase.", color = fg.copy(alpha = 0.72f), fontSize = 13.sp)
+            Text("بعد الضغط، يبدأ GitHub ببناء نسخة Release وفحص توقيعها، ثم ينشرها للطلاب تلقائيًا فقط إذا نجحت الخطوات.", color = fg.copy(alpha = 0.72f), fontSize = 13.sp)
             OutlinedTextField(
                 value = withdrawTag,
                 onValueChange = { withdrawTag = it },
@@ -809,7 +809,7 @@ private fun SettingsScreen(panel: Color, fg: Color, updateStatus: String, update
             Text(ownerStatus, color = if (ownerStatus.contains("فشل") || ownerStatus.contains("تعذر")) Gold else Cyan, fontSize = 14.sp)
             HorizontalDivider()
             Text("اللغة الحالية: العربية", color = fg)
-            Text("صلاحيات إدارة التطبيقات والإشعارات ستحتاج موافقة صريحة، وتخضع لحدود نظام Android.", color = fg, fontSize = 15.sp)
+            Text("صلاحيات إدارة التطبيقات والإشعارات ستحتاج موافقة صريحة، وتخضع لحدود نظام Android.", color = fg, fontSize = 14.sp)
             Text("STUDY SPACE • ${BuildConfig.VERSION_NAME}", color = Gold, fontSize = 14.sp)
         }
     }
