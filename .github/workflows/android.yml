@@ -130,6 +130,7 @@ jobs:
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
           test -n "$ZIPALIGN" && test -n "$APKSIGNER"
           "$ZIPALIGN" -f -p 4 "$APK" "$ALIGNED"
+          zip -d "$ALIGNED" 'META-INF/*' >/dev/null || true
           jarsigner -keystore "$RELEASE_STORE_FILE" -storepass:env RELEASE_STORE_PASSWORD -keypass:env RELEASE_KEY_PASSWORD -sigalg SHA256withRSA -digestalg SHA-256 -signedjar "$V1SIGNED" "$ALIGNED" "$RELEASE_KEY_ALIAS"
           mv "$V1SIGNED" "$APK"
           jarsigner -verify -verbose -certs "$APK" > "$RUNNER_TEMP/jarsigner-check.txt"
