@@ -51,7 +51,7 @@ jobs:
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
       - name: Assign next installable version for in-app publish
-        if: github.event_name == 'workflow_dispatch' && (inputs.release_action == 'prepare' || inputs.release_action == 'publish')
+        if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
