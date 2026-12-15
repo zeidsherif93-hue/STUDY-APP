@@ -72,10 +72,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.google.firebase.messaging.FirebaseMessaging
 
-private val Ink = Color(0xFF130D16)
-private val Panel = Color(0xFF281827)
-private val Cyan = Color(0xFF78A9E8)
-private val Gold = Color(0xFFF1DFC2)
+private val Ink = Color(0xFF05070D)
+private val Panel = Color(0xFF101522)
+private val Cyan = Color(0xFF4B9BFF)
+private val Gold = Color(0xFFFFC52F)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -179,10 +179,10 @@ private fun StudyApp() {
     LaunchedEffect(dark, sound, alerts) {
         prefs.edit().putBoolean("dark_mode", dark).putBoolean("sound_enabled", sound).putBoolean("alerts_enabled", alerts).apply()
     }
-    val bg = if (dark) Ink else Color(0xFFF4EBDD)
+    val bg = if (dark) Ink else Color(0xFFF2F4F8)
     val panel = if (dark) Panel else Color.White
-    val fg = if (dark) Color(0xFFF8F3EA) else Color(0xFF2A1726)
-    val appColors = if (dark) darkColorScheme(primary = Gold, secondary = Cyan, tertiary = Color(0xFF702744), background = bg, surface = panel) else lightColorScheme(primary = Color(0xFF702744), secondary = Color(0xFF477DBB), tertiary = Gold, background = bg, surface = panel)
+    val fg = if (dark) Color(0xFFFFF8E8) else Color(0xFF171B27)
+    val appColors = if (dark) darkColorScheme(primary = Gold, onPrimary = Color(0xFF17120A), secondary = Cyan, tertiary = Color(0xFFFFD66B), background = bg, surface = panel, onSurface = fg) else lightColorScheme(primary = Color(0xFF9B6800), secondary = Color(0xFF2869B4), tertiary = Gold, background = bg, surface = panel)
     MaterialTheme(colorScheme = appColors, shapes = Shapes(
         extraSmall = RoundedCornerShape(10.dp), small = RoundedCornerShape(16.dp),
         medium = RoundedCornerShape(22.dp), large = RoundedCornerShape(30.dp),
@@ -194,16 +194,16 @@ private fun StudyApp() {
                 NavigationBarItem(page == 1, { playClick(); page = 1 }, icon = { Icon(Icons.Default.Settings, null) }, label = { Text("الإعدادات", fontWeight = if (page == 1) FontWeight.Bold else FontWeight.Medium) }, colors = NavigationBarItemDefaults.colors(selectedIconColor = Gold, selectedTextColor = Gold, indicatorColor = Cyan.copy(alpha = 0.16f), unselectedIconColor = fg.copy(alpha = 0.65f), unselectedTextColor = fg.copy(alpha = 0.65f)))
             }
         }) { padding ->
-            Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(bg, if (dark) Color(0xFF201324) else Color(0xFFE8EEF5), if (dark) Color(0xFF14243A) else Color(0xFFF4EBDD)))).padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(bg, if (dark) Color(0xFF101B30) else Color(0xFFE4EAF3), if (dark) Color(0xFF171321) else Color(0xFFF7F8FB)))).padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 Card(
                     colors = CardDefaults.cardColors(containerColor = Color(0xFF1D263F)),
                     shape = RoundedCornerShape(34.dp),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 16.dp),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 22.dp),
                     modifier = Modifier.fillMaxWidth().animateContentSize(animationSpec = tween(420))
                 ) {
                     Column(
                         Modifier.fillMaxWidth()
-                            .background(Brush.linearGradient(listOf(Color(0xFF3B172D), Color(0xFF702744), Color(0xFF203653))))
+                            .background(Brush.linearGradient(listOf(Color(0xFF101827), Color(0xFF1C2942), Color(0xFF38270F), Color(0xFF111827))))
                             .padding(horizontal = 24.dp, vertical = 25.dp),
                         verticalArrangement = Arrangement.spacedBy(13.dp)
                     ) {
@@ -427,8 +427,8 @@ private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, ringtoneUri: S
             prefs.edit().putBoolean("focus_period_finished", true).putBoolean("focus_active", false).apply()
         }
     }
-    Card(colors = CardDefaults.cardColors(containerColor = panel), shape = RoundedCornerShape(32.dp), elevation = CardDefaults.cardElevation(defaultElevation = 18.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Gold.copy(alpha = 0.16f), RoundedCornerShape(32.dp))) {
-        Column(Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(17.dp)) {
+    Card(colors = CardDefaults.cardColors(containerColor = panel.copy(alpha = 0.96f)), shape = RoundedCornerShape(32.dp), elevation = CardDefaults.cardElevation(defaultElevation = 24.dp), modifier = Modifier.fillMaxWidth().border(1.2.dp, Gold.copy(alpha = 0.34f), RoundedCornerShape(32.dp))) {
+        Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(panel, Color(0xFF111A2A))), RoundedCornerShape(32.dp)).padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(19.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("مساحة التركيز", color = fg, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
@@ -509,7 +509,7 @@ private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, ringtoneUri: S
                 animationSpec = tween(durationMillis = 320),
                 label = "focusTimerProgress"
             )
-            Box(Modifier.size(224.dp).background(Brush.radialGradient(listOf(Cyan.copy(alpha = 0.24f), Gold.copy(alpha = 0.12f), Color.Transparent)), CircleShape).border(1.dp, Gold.copy(alpha = 0.18f), CircleShape), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(238.dp).background(Brush.radialGradient(listOf(Gold.copy(alpha = 0.34f), Cyan.copy(alpha = 0.17f), Color.Transparent)), CircleShape).border(2.dp, Gold.copy(alpha = 0.42f), CircleShape).padding(7.dp).background(Brush.radialGradient(listOf(Color(0xFF26344D), Color(0xFF0A0F1B))), CircleShape), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(
                     progress = animatedTimerProgress,
                     modifier = Modifier.fillMaxSize().padding(5.dp),
@@ -668,7 +668,7 @@ private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, ringtoneUri: S
 @Composable
 private fun SettingsScreen(panel: Color, fg: Color, updateStatus: String, updateBusy: Boolean, updateUrl: String?, checkUpdates: () -> Unit, dark: Boolean, setDark: (Boolean) -> Unit, sound: Boolean, setSound: (Boolean) -> Unit, alerts: Boolean, setAlerts: (Boolean) -> Unit, ringtoneUri: String?, chooseRingtone: () -> Unit) {
     val context = LocalContext.current
-    Card(colors = CardDefaults.cardColors(containerColor = panel), shape = RoundedCornerShape(30.dp), elevation = CardDefaults.cardElevation(defaultElevation = 12.dp), modifier = Modifier.fillMaxWidth()) {
+    Card(colors = CardDefaults.cardColors(containerColor = panel.copy(alpha = 0.97f)), shape = RoundedCornerShape(30.dp), elevation = CardDefaults.cardElevation(defaultElevation = 20.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Gold.copy(alpha = 0.28f), RoundedCornerShape(30.dp))) {
         Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
             Text("تخصيص التجربة", color = fg, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
             Text("تحكم في تفاصيل مساحتك الدراسية", color = fg.copy(alpha = 0.68f), fontSize = 14.sp)
@@ -908,7 +908,7 @@ private fun InstalledAppIcon(packageName: String, modifier: Modifier = Modifier)
 
 @Composable
 private fun SettingRow(label: String, value: Boolean, change: (Boolean) -> Unit, fg: Color) {
-    Row(Modifier.fillMaxWidth().background(fg.copy(alpha = 0.035f), RoundedCornerShape(18.dp)).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(Gold.copy(alpha = 0.075f), fg.copy(alpha = 0.025f))), RoundedCornerShape(18.dp)).border(1.dp, Gold.copy(alpha = 0.16f), RoundedCornerShape(18.dp)).padding(horizontal = 16.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, color = fg, modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
         Switch(checked = value, onCheckedChange = change, colors = SwitchDefaults.colors(checkedThumbColor = Gold, checkedTrackColor = Cyan.copy(alpha = 0.65f)))
     }
