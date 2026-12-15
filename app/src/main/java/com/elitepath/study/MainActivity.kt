@@ -29,6 +29,14 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.core.content.FileProvider
 import android.content.ClipData
 import java.io.File
@@ -48,6 +56,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CenterFocusStrong
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.ui.platform.LocalContext
@@ -439,7 +450,21 @@ private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, ringtoneUri: S
                 }
             }
             HorizontalDivider(color = Gold.copy(alpha = 0.24f), thickness = 1.dp)
-            Text("التطبيقات المسموح بها", color = fg, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF172238)), shape = RoundedCornerShape(26.dp), elevation = CardDefaults.cardElevation(10.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Gold.copy(alpha = 0.24f), RoundedCornerShape(26.dp))) {
+                Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(42.dp).background(Gold.copy(alpha = 0.14f), CircleShape), contentAlignment = Alignment.Center) { Icon(Icons.Default.CenterFocusStrong, null, tint = Gold, modifier = Modifier.size(23.dp)) }
+                        Column(Modifier.weight(1f).padding(start = 11.dp)) {
+                            Text("مساحة التطبيقات", color = fg, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
+                            Text("اختياراتك تظهر هنا قبل بدء الجلسة", color = fg.copy(alpha = 0.62f), fontSize = 12.sp)
+                        }
+                        Surface(color = Gold.copy(alpha = 0.13f), shape = RoundedCornerShape(30.dp)) { Text("${allowedApps.size} محدد", color = Gold, fontWeight = FontWeight.Bold, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)) }
+                    }
+                    Text("التطبيقات المسموح بها", color = fg, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF172238)), shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Cyan.copy(alpha = 0.20f), RoundedCornerShape(24.dp))) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
                 when {
                     guardEnabled -> "حماية التطبيقات مفعّلة"
@@ -487,6 +512,10 @@ private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, ringtoneUri: S
                     modifier = Modifier.fillMaxWidth()
                 ) { Text("السماح لـ STUDY SPACE بإدارة عدم الإزعاج") }
             }
+                }
+            }
+            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF172238)), shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Gold.copy(alpha = 0.20f), RoundedCornerShape(24.dp))) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("اختار التطبيقات اللي تقدر تستخدمها أثناء الجلسة، مثل YouTube أو المتصفح.", color = fg, fontSize = 14.sp)
             OutlinedButton(onClick = { click(); showApps = true }, modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(20.dp)) {
                 Text("اختيار التطبيقات (" + allowedApps.size + ")", fontWeight = FontWeight.Bold)
@@ -500,8 +529,20 @@ private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, ringtoneUri: S
                     }
                     if (allowedApps.size > 5) Text("+${allowedApps.size - 5}", color = Gold, fontWeight = FontWeight.Bold)
                 }
+                    Text("يمكنك تعديل الاختيارات في أي وقت قبل تشغيل الحماية.", color = fg.copy(alpha = 0.58f), fontSize = 11.sp)
+                }
             }
-            Text(if (onRest) "وقت الراحة" else "جلسة التركيز", color = fg, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF121C2E)), shape = RoundedCornerShape(28.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Gold.copy(alpha = 0.20f), RoundedCornerShape(28.dp))) {
+                Column(Modifier.fillMaxWidth().padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("مؤقت الجلسة", color = fg.copy(alpha = 0.62f), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text(if (onRest) "وقت الراحة" else "جلسة التركيز", color = fg, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
+                        }
+                        Surface(color = if (active) Gold.copy(alpha = 0.15f) else Cyan.copy(alpha = 0.12f), shape = RoundedCornerShape(30.dp)) {
+                            Text(if (active) "● مباشر" else "جاهز", color = if (active) Gold else Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
+                        }
+                    }
             val periodDuration = (if (onRest) rest else study) * 60
             val timerProgress = if (periodDuration > 0) 1f - seconds.toFloat() / periodDuration.toFloat() else 0f
             val animatedTimerProgress by animateFloatAsState(
@@ -509,18 +550,14 @@ private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, ringtoneUri: S
                 animationSpec = tween(durationMillis = 320),
                 label = "focusTimerProgress"
             )
-            Box(Modifier.size(238.dp).background(Brush.radialGradient(listOf(Gold.copy(alpha = 0.34f), Cyan.copy(alpha = 0.17f), Color.Transparent)), CircleShape).border(2.dp, Gold.copy(alpha = 0.42f), CircleShape).padding(7.dp).background(Brush.radialGradient(listOf(Color(0xFF26344D), Color(0xFF0A0F1B))), CircleShape), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(
-                    progress = animatedTimerProgress,
-                    modifier = Modifier.fillMaxSize().padding(5.dp),
-                    strokeWidth = 12.dp,
-                    color = if (onRest) Cyan else Gold,
-                    trackColor = fg.copy(alpha = 0.12f)
-                )
-                Text("%02d:%02d".format(seconds / 60, seconds % 60), color = Gold, fontSize = 42.sp, fontWeight = FontWeight.ExtraBold)
-            }
+            AnimatedFocusDial(seconds = seconds, progress = animatedTimerProgress, isRest = onRest, foreground = fg)
             Text("الفترات المكتملة: " + done, color = fg)
             Text("إجمالي تركيز اليوم: $todayMinutes دقيقة", color = Cyan, fontWeight = FontWeight.SemiBold)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("الفترة ${done + 1}", color = fg.copy(alpha = 0.58f), fontSize = 11.sp)
+                    Text(if (continuous) "وضع مستمر" else "من $rounds فترات", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
+            }
             if (periodFinished) Text("انتهت الفترة. اختر الخطوة التالية.", color = Gold, fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Button(onClick = {
@@ -597,8 +634,9 @@ private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, ringtoneUri: S
             LazyColumn(Modifier.heightIn(max = 430.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 items(installedApps, key = { it.first }) { app ->
                     val selected = app.first in allowedApps
+                    val itemScale by animateFloatAsState(if (selected) 1.025f else 1f, animationSpec = tween(180), label = "appSelectionScale")
                     Row(
-                        Modifier.fillMaxWidth()
+                        Modifier.fillMaxWidth().graphicsLayer { scaleX = itemScale; scaleY = itemScale }
                             .background(if (selected) Gold.copy(alpha = 0.12f) else fg.copy(alpha = 0.035f), RoundedCornerShape(17.dp))
                             .then(if (selected) Modifier.border(1.dp, Gold.copy(alpha = 0.72f), RoundedCornerShape(17.dp)) else Modifier)
                             .padding(start = 10.dp, end = 8.dp, top = 7.dp, bottom = 7.dp),
@@ -663,6 +701,9 @@ private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, ringtoneUri: S
         },
         confirmButton = { Button(onClick = { config = false; active = false; onRest = false; periodFinished = false; seconds = study * 60; deadline = 0L; done = 0 }) { Text("حفظ") } }
     )
+}
+
+}
 }
 
 @Composable
@@ -888,6 +929,29 @@ private fun SettingsScreen(panel: Color, fg: Color, updateStatus: String, update
     }
 }
 
+@Composable
+private fun AnimatedFocusDial(seconds: Int, progress: Float, isRest: Boolean, foreground: Color) {
+    val pulse = rememberInfiniteTransition(label = "focusDialPulse")
+    val scale by pulse.animateFloat(0.975f, 1.025f, infiniteRepeatable(tween(1500), RepeatMode.Reverse), label = "dialScale")
+    val orbit by pulse.animateFloat(0f, 360f, infiniteRepeatable(tween(9000), RepeatMode.Restart), label = "dialOrbit")
+    val accent = if (isRest) Cyan else Gold
+    Box(Modifier.size(250.dp).graphicsLayer { scaleX = scale; scaleY = scale }, contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val stroke = 13.dp.toPx()
+            drawCircle(color = accent.copy(alpha = 0.08f), radius = size.minDimension * 0.48f)
+            drawCircle(color = foreground.copy(alpha = 0.10f), style = Stroke(width = stroke))
+            drawArc(color = accent.copy(alpha = 0.95f), startAngle = -90f, sweepAngle = 360f * progress.coerceIn(0f, 1f), useCenter = false, style = Stroke(width = stroke, cap = StrokeCap.Round))
+            drawArc(color = Color.White.copy(alpha = 0.75f), startAngle = orbit, sweepAngle = 22f, useCenter = false, style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round))
+        }
+        Box(Modifier.size(204.dp).background(Brush.radialGradient(listOf(accent.copy(alpha = 0.18f), Color(0xFF111A2A), Color(0xFF080D17))), CircleShape).border(1.dp, accent.copy(alpha = 0.28f), CircleShape), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(if (isRest) "استراحة" else "تركيز عميق", color = foreground.copy(alpha = 0.62f), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text("%02d:%02d".format(seconds / 60, seconds % 60), color = accent, fontSize = 39.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+                Text(if (progress >= 1f) "اكتملت الفترة" else "الوقت المتبقي", color = foreground.copy(alpha = 0.55f), fontSize = 10.sp)
+            }
+        }
+    }
+}
 
 @Composable
 private fun InstalledAppIcon(packageName: String, modifier: Modifier = Modifier) {
@@ -908,8 +972,28 @@ private fun InstalledAppIcon(packageName: String, modifier: Modifier = Modifier)
 
 @Composable
 private fun SettingRow(label: String, value: Boolean, change: (Boolean) -> Unit, fg: Color) {
-    Row(Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(Gold.copy(alpha = 0.075f), fg.copy(alpha = 0.025f))), RoundedCornerShape(18.dp)).border(1.dp, Gold.copy(alpha = 0.16f), RoundedCornerShape(18.dp)).padding(horizontal = 16.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, color = fg, modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+    val iconScale by animateFloatAsState(if (value) 1.08f else 1f, animationSpec = tween(220), label = "settingIconScale")
+    val icon = when (label) {
+        "الوضع الداكن" -> Icons.Default.DarkMode
+        "صوت النقر داخل التطبيق" -> Icons.Default.VolumeUp
+        else -> Icons.Default.NotificationsActive
+    }
+    Row(
+        Modifier.fillMaxWidth()
+            .background(Brush.horizontalGradient(listOf(Gold.copy(alpha = if (value) 0.15f else 0.055f), fg.copy(alpha = 0.025f))), RoundedCornerShape(23.dp))
+            .border(1.dp, if (value) Gold.copy(alpha = 0.42f) else fg.copy(alpha = 0.09f), RoundedCornerShape(23.dp))
+            .padding(horizontal = 15.dp, vertical = 15.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(46.dp).graphicsLayer { scaleX = iconScale; scaleY = iconScale }
+            .background(if (value) Gold.copy(alpha = 0.18f) else fg.copy(alpha = 0.06f), RoundedCornerShape(16.dp)),
+            contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, tint = if (value) Gold else fg.copy(alpha = 0.7f), modifier = Modifier.size(23.dp))
+        }
+        Column(Modifier.weight(1f).padding(horizontal = 13.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(label, color = fg, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Text(if (value) "مفعّل على هذا الجهاز" else "متوقف حاليًا", color = if (value) Gold else fg.copy(alpha = 0.48f), fontSize = 11.sp)
+        }
         Switch(checked = value, onCheckedChange = change, colors = SwitchDefaults.colors(checkedThumbColor = Gold, checkedTrackColor = Cyan.copy(alpha = 0.65f)))
     }
 }
