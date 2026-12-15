@@ -84,7 +84,12 @@ class MainActivity : ComponentActivity() {
             (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
                 .createNotificationChannel(channel)
         }
-        FirebaseMessaging.getInstance().subscribeToTopic("study_space_updates")
+        // Only devices with the locally saved owner credential join the private preview-notification topic.
+        if (OwnerTokenVault.load(this).isNullOrBlank()) {
+            FirebaseMessaging.getInstance().unsubscribeFromTopic("study_space_owner")
+        } else {
+            FirebaseMessaging.getInstance().subscribeToTopic("study_space_owner")
+        }
         setContent { StudyApp() }
     }
 }
@@ -735,7 +740,8 @@ private fun SettingsScreen(panel: Color, fg: Color, updateStatus: String, update
                         runCatching {
                             OwnerTokenVault.save(context, ownerTokenInput)
                             ownerTokenSaved = true
-                            ownerStatus = "تم حفظ رمز المالك مشفرًا على هذا الجهاز."
+                            FirebaseMessaging.getInstance().subscribeToTopic("study_space_owner")
+                            ownerStatus = "تم حفظ رمز المالك مشفرًا على هذا الجهاز، وتم تفعيل إشعارات تجهيز النسخ على هذا الجهاز."
                         }.onFailure { ownerStatus = "تعذر حفظ الرمز. تأكد من إدخال رمز صالح." }
                     },
                     modifier = Modifier.weight(1f),
@@ -744,9 +750,10 @@ private fun SettingsScreen(panel: Color, fg: Color, updateStatus: String, update
                 OutlinedButton(
                     onClick = {
                         OwnerTokenVault.clear(context)
+                        FirebaseMessaging.getInstance().unsubscribeFromTopic("study_space_owner")
                         ownerTokenInput = ""
                         ownerTokenSaved = false
-                        ownerStatus = "تم مسح صلاحية المالك من هذا الجهاز."
+                        ownerStatus = "تم مسح صلاحية المالك وإيقاف إشعارات تجهيز النسخ على هذا الجهاز."
                     },
                     enabled = ownerTokenSaved && !ownerBusy
                 ) { Text("مسح الرمز") }
@@ -761,8 +768,13 @@ private fun SettingsScreen(panel: Color, fg: Color, updateStatus: String, update
                         ownerStatus = "جارٍ اختبار صلاحية النشر..."
                         ownerScope.launch {
                             val valid = verifyStudyOwnerToken(token)
-                            ownerStatus = if (valid) "تم التأكد من صلاحية الرمز للوصول إلى إجراءات مستودع STUDY-APP."
-                                else "فشل التحقق. راجع الرمز وصلاحية Actions: Read and write وإتاحة المستودع."
+                            if (valid) {
+                                FirebaseMessaging.getInstance().subscribeToTopic("study_space_owner")
+                                ownerStatus = "تم التحقق من صلاحية المالك وتفعيل إشعار تجهيز التحديث على هذا الجهاز."
+                            } else {
+                                FirebaseMessaging.getInstance().unsubscribeFromTopic("study_space_owner")
+                                ownerStatus = "فشل التحقق. راجع الرمز وصلاحية Actions: Read and write وإتاحة المستودع."
+                            }
                             ownerBusy = false
                         }
                     }
