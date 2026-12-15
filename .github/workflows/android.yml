@@ -188,6 +188,36 @@ jobs:
           name: study-app-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+  owner_preview_release:
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.release_action == 'prepare')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: study-app-self-use-release
+          path: release
+      - name: Publish owner preview as a direct APK download (not a student update)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          source release/release-metadata.env
+          test -s release/app-release.apk
+          TAG="owner-preview-${GITHUB_RUN_NUMBER}"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" release/app-release.apk --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$TAG" release/app-release.apk --repo "$GITHUB_REPOSITORY" \
+              --title "OWNER PREVIEW — STUDY SPACE $VERSION_NAME" \
+              --notes "Private workflow purpose: owner testing link only. This is a prerelease and is NOT the student update channel. Students are not notified." \
+              --prerelease --target "$GITHUB_SHA"
+          fi
+          echo "Direct APK: https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/app-release.apk" >> "$GITHUB_STEP_SUMMARY"
+
   publish:
     if: github.event_name == 'workflow_dispatch' && (inputs.release_action == 'publish' || inputs.release_action == 'rollback')
     needs: build
