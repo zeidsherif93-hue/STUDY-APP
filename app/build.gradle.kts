@@ -43,8 +43,9 @@ android {
     buildTypes {
         getByName("release") {
             isMinifyEnabled = false
-            // CI signs the unsigned APK once with apksigner, explicitly enabling V1 and V2.
-            signingConfig = null
+            // Let the Android Gradle Plugin sign the final APK once with the permanent key.
+            // V1 and V2 are enabled in the release signingConfig above.
+            signingConfig = signingConfigs.getByName("release")
         }
     }
     buildFeatures {
