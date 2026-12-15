@@ -11,7 +11,7 @@ on:
         required: true
         type: choice
         options: [ prepare, publish, rollback, withdraw, test_notification ]
-        default: publish
+        default: prepare
       stable_ref:
         description: "For rollback: stable Git tag or commit SHA to rebuild (example: v20)"
         required: false
@@ -134,6 +134,53 @@ jobs:
             app/build/outputs/apk/release/app-release.apk
             app/build/outputs/apk/release/release-metadata.env
           if-no-files-found: error
+      - name: Create Firebase access token for owner preview
+        id: owner_firebase_auth
+        if: github.event_name == 'workflow_dispatch' && inputs.release_action == 'prepare' && env.FIREBASE_CREDENTIALS_CONFIGURED == 'true'
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+        run: |
+          set -euo pipefail
+          python -m pip install --quiet google-auth
+          python - <<'PY'
+          import json, os
+          from google.oauth2 import service_account
+          from google.auth.transport.requests import Request
+          info = json.loads(os.environ["FIREBASE_SERVICE_ACCOUNT_JSON"])
+          credentials = service_account.Credentials.from_service_account_info(
+              info,
+              scopes=["https://www.googleapis.com/auth/firebase.messaging"],
+          )
+          credentials.refresh(Request())
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write("auth_token=" + credentials.token + "\\n")
+          PY
+      - name: Notify owner that the preview APK is ready
+        if: github.event_name == 'workflow_dispatch' && inputs.release_action == 'prepare' && env.FIREBASE_CREDENTIALS_CONFIGURED == 'true'
+        env:
+          FIREBASE_ACCESS_TOKEN: ${{ steps.owner_firebase_auth.outputs.auth_token }}
+        run: |
+          set -euo pipefail
+          PAYLOAD=$(jq -n --arg topic "study_space_owner" --arg title "نسخة التجربة جاهزة" --arg body "تم تجهيز نسخة STUDY SPACE وفحص توقيعها. افتح التطبيق ثم صفحة إدارة التحديثات لتنزيلها من GitHub Actions." '{
+            message: {
+              topic: $topic,
+              notification: { title: $title, body: $body },
+              data: { type: "study_space_owner_preview", action: "open_owner_updates" },
+              android: { priority: "HIGH", notification: { channel_id: "study_space_updates" } }
+            }
+          }')
+          RESPONSE=$(curl --fail-with-body --silent --show-error \
+            -X POST "https://fcm.googleapis.com/v1/projects/study-space-94ece/messages:send" \
+            -H "Authorization: Bearer $FIREBASE_ACCESS_TOKEN" \
+            -H "Content-Type: application/json; charset=UTF-8" \
+            --data-binary "$PAYLOAD")
+          echo "$RESPONSE" | jq -e '.name' >/dev/null
+          echo "Firebase accepted the owner-only preview notification." >> "$GITHUB_STEP_SUMMARY"
+      - name: Explain why owner preview notification was skipped
+        if: github.event_name == 'workflow_dispatch' && inputs.release_action == 'prepare' && env.FIREBASE_CREDENTIALS_CONFIGURED != 'true'
+        run: |
+          echo "::warning::Preview APK built, but owner notification was skipped because FIREBASE_SERVICE_ACCOUNT_JSON is not configured."
+          echo "Owner notification skipped: configure FIREBASE_SERVICE_ACCOUNT_JSON." >> "$GITHUB_STEP_SUMMARY"
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
@@ -225,7 +272,7 @@ jobs:
           echo "Notification not sent: configure repository secret FIREBASE_SERVICE_ACCOUNT_JSON." >> "$GITHUB_STEP_SUMMARY"
 
   notify_test:
-    if: (github.event_name == 'workflow_dispatch' && inputs.release_action == 'test_notification') || (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Run Firebase notification test'))
+    if: github.event_name == 'workflow_dispatch' && inputs.release_action == 'test_notification'
     runs-on: ubuntu-latest
     permissions:
       contents: read
