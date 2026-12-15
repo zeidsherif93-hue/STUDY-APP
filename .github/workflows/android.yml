@@ -154,7 +154,7 @@ jobs:
           )
           credentials.refresh(Request())
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write("auth_token=" + credentials.token + "\\n")
+              output.write("auth_token=" + credentials.token + "\n")
           PY
       - name: Notify owner that the preview APK is ready
         if: github.event_name == 'workflow_dispatch' && inputs.release_action == 'prepare' && env.FIREBASE_CREDENTIALS_CONFIGURED == 'true'
