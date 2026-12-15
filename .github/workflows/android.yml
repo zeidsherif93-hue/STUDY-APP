@@ -10,7 +10,7 @@ on:
         description: "Choose how to manage the student release"
         required: true
         type: choice
-        options: [ publish, rollback, withdraw, test_notification ]
+        options: [ prepare, publish, rollback, withdraw, test_notification ]
         default: publish
       stable_ref:
         description: "For rollback: stable Git tag or commit SHA to rebuild (example: v20)"
@@ -31,7 +31,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
-    if: github.event_name != 'workflow_dispatch' || inputs.release_action == 'publish' || inputs.release_action == 'rollback'
+    if: github.event_name != 'workflow_dispatch' || inputs.release_action == 'prepare' || inputs.release_action == 'publish' || inputs.release_action == 'rollback'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -50,7 +50,7 @@ jobs:
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
       - name: Assign next installable version for in-app publish
-        if: (github.event_name == 'workflow_dispatch' && inputs.release_action == 'publish') || (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'release:'))
+        if: github.event_name == 'workflow_dispatch' && (inputs.release_action == 'prepare' || inputs.release_action == 'publish')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -141,7 +141,7 @@ jobs:
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
   publish:
-    if: (github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'release:')) || (github.event_name == 'workflow_dispatch' && (inputs.release_action == 'publish' || inputs.release_action == 'rollback'))
+    if: github.event_name == 'workflow_dispatch' && (inputs.release_action == 'publish' || inputs.release_action == 'rollback')
     needs: build
     runs-on: ubuntu-latest
     permissions:
