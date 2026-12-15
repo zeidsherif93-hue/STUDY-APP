@@ -115,34 +115,6 @@ jobs:
             VERSION_NAME=$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n 1)
             printf 'VERSION_CODE=%s\nVERSION_NAME=%s\n' "$VERSION_CODE" "$VERSION_NAME" > app/build/outputs/apk/release/release-metadata.env
           fi
-      - name: Add V1 JAR signature, then V2 APK signature
-        if: github.event_name != 'pull_request'
-        env:
-          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
-          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
-          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
-        run: |
-          set -euo pipefail
-          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
-          test -n "$APKSIGNER"
-          UNSIGNED="app/build/outputs/apk/release/app-release-unsigned.apk"
-          V1_SIGNED="$RUNNER_TEMP/app-release-v1.apk"
-          SIGNED="app/build/outputs/apk/release/app-release.apk"
-          test -s "$UNSIGNED"
-          jarsigner -keystore "$RELEASE_STORE_FILE" \
-            -storepass "$RELEASE_STORE_PASSWORD" \
-            -keypass "$RELEASE_KEY_PASSWORD" \
-            -signedjar "$V1_SIGNED" "$UNSIGNED" "$RELEASE_KEY_ALIAS"
-          test -s "$V1_SIGNED"
-          "$APKSIGNER" sign \
-            --ks "$RELEASE_STORE_FILE" \
-            --ks-key-alias "$RELEASE_KEY_ALIAS" \
-            --ks-pass env:RELEASE_STORE_PASSWORD \
-            --key-pass env:RELEASE_KEY_PASSWORD \
-            --v1-signing-enabled false \
-            --v2-signing-enabled true \
-            --out "$SIGNED" "$V1_SIGNED"
-          test -s "$SIGNED"
       - name: Verify debug APK signature
         run: |
           set -euo pipefail
