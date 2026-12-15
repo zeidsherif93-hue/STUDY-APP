@@ -930,6 +930,8 @@ private fun SettingsScreen(panel: Color, fg: Color, updateStatus: String, update
 }
 
 
+}
+
 @Composable
 private fun AnimatedFocusDial(seconds: Int, progress: Float, isRest: Boolean, foreground: Color) {
     val pulse = rememberInfiniteTransition(label = "focusDialPulse")
