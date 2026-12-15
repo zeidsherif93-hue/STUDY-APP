@@ -115,6 +115,29 @@ jobs:
             VERSION_NAME=$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n 1)
             printf 'VERSION_CODE=%s\nVERSION_NAME=%s\n' "$VERSION_CODE" "$VERSION_NAME" > app/build/outputs/apk/release/release-metadata.env
           fi
+      - name: Apply and verify legacy V1 plus modern V2 APK signatures
+        if: github.event_name != 'pull_request'
+        env:
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/release/app-release.apk"
+          ALIGNED="app/build/outputs/apk/release/app-release-aligned.apk"
+          V1SIGNED="app/build/outputs/apk/release/app-release-v1.apk"
+          FINAL="app/build/outputs/apk/release/app-release-final.apk"
+          ZIPALIGN=$(find "$ANDROID_HOME/build-tools" -name zipalign -type f | sort -V | tail -n 1)
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
+          test -n "$ZIPALIGN" && test -n "$APKSIGNER"
+          "$ZIPALIGN" -f -p 4 "$APK" "$ALIGNED"
+          jarsigner -keystore "$RELEASE_STORE_FILE" -storepass:env RELEASE_STORE_PASSWORD -keypass:env RELEASE_KEY_PASSWORD -sigalg SHA256withRSA -digestalg SHA-256 -signedjar "$V1SIGNED" "$ALIGNED" "$RELEASE_KEY_ALIAS"
+          "$APKSIGNER" sign --ks "$RELEASE_STORE_FILE" --ks-key-alias "$RELEASE_KEY_ALIAS" --ks-pass env:RELEASE_STORE_PASSWORD --key-pass env:RELEASE_KEY_PASSWORD --v1-signing-enabled true --v2-signing-enabled true --out "$FINAL" "$V1SIGNED"
+          mv "$FINAL" "$APK"
+          "$APKSIGNER" verify --verbose "$APK"
+          "$APKSIGNER" verify --verbose "$APK" | tee "$RUNNER_TEMP/apk-signature-check.txt"
+          grep -q 'Verified using v1 scheme (JAR signing): true' "$RUNNER_TEMP/apk-signature-check.txt"
+          grep -q 'Verified using v2 scheme (APK Signature Scheme v2): true' "$RUNNER_TEMP/apk-signature-check.txt"
       - name: Verify debug APK signature
         run: |
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
