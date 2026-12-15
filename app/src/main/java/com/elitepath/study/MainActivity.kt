@@ -55,6 +55,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CenterFocusStrong
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.ui.platform.LocalContext
@@ -622,8 +625,9 @@ private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, ringtoneUri: S
             LazyColumn(Modifier.heightIn(max = 430.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 items(installedApps, key = { it.first }) { app ->
                     val selected = app.first in allowedApps
+                    val itemScale by animateFloatAsState(if (selected) 1.025f else 1f, animationSpec = tween(180), label = "appSelectionScale")
                     Row(
-                        Modifier.fillMaxWidth()
+                        Modifier.fillMaxWidth().graphicsLayer { scaleX = itemScale; scaleY = itemScale }
                             .background(if (selected) Gold.copy(alpha = 0.12f) else fg.copy(alpha = 0.035f), RoundedCornerShape(17.dp))
                             .then(if (selected) Modifier.border(1.dp, Gold.copy(alpha = 0.72f), RoundedCornerShape(17.dp)) else Modifier)
                             .padding(start = 10.dp, end = 8.dp, top = 7.dp, bottom = 7.dp),
@@ -957,8 +961,28 @@ private fun InstalledAppIcon(packageName: String, modifier: Modifier = Modifier)
 
 @Composable
 private fun SettingRow(label: String, value: Boolean, change: (Boolean) -> Unit, fg: Color) {
-    Row(Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(Gold.copy(alpha = 0.075f), fg.copy(alpha = 0.025f))), RoundedCornerShape(18.dp)).border(1.dp, Gold.copy(alpha = 0.16f), RoundedCornerShape(18.dp)).padding(horizontal = 16.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, color = fg, modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+    val iconScale by animateFloatAsState(if (value) 1.08f else 1f, animationSpec = tween(220), label = "settingIconScale")
+    val icon = when (label) {
+        "الوضع الداكن" -> Icons.Default.DarkMode
+        "صوت النقر داخل التطبيق" -> Icons.Default.VolumeUp
+        else -> Icons.Default.NotificationsActive
+    }
+    Row(
+        Modifier.fillMaxWidth()
+            .background(Brush.horizontalGradient(listOf(Gold.copy(alpha = if (value) 0.15f else 0.055f), fg.copy(alpha = 0.025f))), RoundedCornerShape(23.dp))
+            .border(1.dp, if (value) Gold.copy(alpha = 0.42f) else fg.copy(alpha = 0.09f), RoundedCornerShape(23.dp))
+            .padding(horizontal = 15.dp, vertical = 15.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(46.dp).graphicsLayer { scaleX = iconScale; scaleY = iconScale }
+            .background(if (value) Gold.copy(alpha = 0.18f) else fg.copy(alpha = 0.06f), RoundedCornerShape(16.dp)),
+            contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, tint = if (value) Gold else fg.copy(alpha = 0.7f), modifier = Modifier.size(23.dp))
+        }
+        Column(Modifier.weight(1f).padding(horizontal = 13.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(label, color = fg, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Text(if (value) "مفعّل على هذا الجهاز" else "متوقف حاليًا", color = if (value) Gold else fg.copy(alpha = 0.48f), fontSize = 11.sp)
+        }
         Switch(checked = value, onCheckedChange = change, colors = SwitchDefaults.colors(checkedThumbColor = Gold, checkedTrackColor = Cyan.copy(alpha = 0.65f)))
     }
 }
