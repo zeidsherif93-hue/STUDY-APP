@@ -31,6 +31,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.Canvas
@@ -700,6 +701,8 @@ private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, ringtoneUri: S
         },
         confirmButton = { Button(onClick = { config = false; active = false; onRest = false; periodFinished = false; seconds = study * 60; deadline = 0L; done = 0 }) { Text("حفظ") } }
     )
+}
+
 }
 
 @Composable
