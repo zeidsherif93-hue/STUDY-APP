@@ -152,7 +152,7 @@ jobs:
       FIREBASE_CREDENTIALS_CONFIGURED: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON != '' }}
     steps:
       - name: Require Firebase credentials before preparing owner preview
-        if: github.event_name == 'workflow_dispatch' && inputs.release_action == 'prepare'
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.release_action == 'prepare')
         env:
           FIREBASE_CREDENTIALS_CONFIGURED: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON != '' }}
         run: |
@@ -184,7 +184,7 @@ jobs:
           echo "Direct APK: $APK_URL" >> "$GITHUB_STEP_SUMMARY"
       - name: Create Firebase access token for owner preview
         id: owner_firebase_auth
-        if: github.event_name == 'workflow_dispatch' && inputs.release_action == 'prepare'
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.release_action == 'prepare')
         env:
           FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
         run: |
@@ -204,7 +204,7 @@ jobs:
               output.write("auth_token=" + credentials.token + "\n")
           PY
       - name: Notify owner that the direct preview APK is ready
-        if: github.event_name == 'workflow_dispatch' && inputs.release_action == 'prepare' && env.FIREBASE_CREDENTIALS_CONFIGURED == 'true'
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.release_action == 'prepare')
         env:
           FIREBASE_ACCESS_TOKEN: ${{ steps.owner_firebase_auth.outputs.auth_token }}
         run: |
