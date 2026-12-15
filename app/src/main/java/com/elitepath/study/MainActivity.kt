@@ -38,6 +38,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -187,20 +188,20 @@ private fun StudyApp() {
             Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(bg, if (dark) Color(0xFF17243A) else Color(0xFFE8EEF5)))).padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Card(
                     colors = CardDefaults.cardColors(containerColor = Color(0xFF1D263F)),
-                    shape = RoundedCornerShape(30.dp),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 9.dp),
+                    shape = RoundedCornerShape(34.dp),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 16.dp),
                     modifier = Modifier.fillMaxWidth().animateContentSize(animationSpec = tween(420))
                 ) {
                     Column(
                         Modifier.fillMaxWidth()
                             .background(Brush.linearGradient(listOf(Color(0xFF3B172D), Color(0xFF702744), Color(0xFF203653))))
-                            .padding(horizontal = 20.dp, vertical = 21.dp),
+                            .padding(horizontal = 24.dp, vertical = 25.dp),
                         verticalArrangement = Arrangement.spacedBy(13.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                 Text("STUDY SPACE  •  2026/2027", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)
-                                Text(listOf("التركيز", "الإعدادات")[page], color = Color.White, fontSize = 29.sp, fontWeight = FontWeight.ExtraBold)
+                                Text(listOf("التركيز", "الإعدادات")[page], color = Color.White, fontSize = 31.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.3.sp)
                                 Text(
                                     listOf("نظّم وقتك وابدأ جلسة إنجاز جديدة", "خصص تجربتك الدراسية كما تحب")[page],
                                     color = Color.White.copy(alpha = 0.84f), fontSize = 14.sp
@@ -417,8 +418,28 @@ private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, ringtoneUri: S
             prefs.edit().putBoolean("focus_period_finished", true).putBoolean("focus_active", false).apply()
         }
     }
-    Card(colors = CardDefaults.cardColors(containerColor = panel), shape = RoundedCornerShape(22.dp), elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)) {
-        Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Card(colors = CardDefaults.cardColors(containerColor = panel), shape = RoundedCornerShape(30.dp), elevation = CardDefaults.cardElevation(defaultElevation = 12.dp), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(17.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("مساحة التركيز", color = fg, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("رتّب بيئتك وابدأ جلسة أكثر هدوءًا", color = fg.copy(alpha = 0.68f), fontSize = 13.sp)
+                }
+                Surface(color = Cyan.copy(alpha = 0.12f), shape = RoundedCornerShape(30.dp)) {
+                    Text("FOCUS MODE", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("تركيز اليوم" to "$todayMinutes د", "فترات مكتملة" to done.toString(), "تطبيقات مسموحة" to allowedApps.size.toString()).forEach { stat ->
+                    Surface(modifier = Modifier.weight(1f), color = fg.copy(alpha = 0.045f), shape = RoundedCornerShape(18.dp)) {
+                        Column(Modifier.padding(horizontal = 9.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text(stat.second, color = Gold, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+                            Text(stat.first, color = fg.copy(alpha = 0.72f), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+            }
+            HorizontalDivider(color = fg.copy(alpha = 0.10f))
             Text("التطبيقات المسموح بها", color = fg, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Text(
                 when {
@@ -477,7 +498,7 @@ private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, ringtoneUri: S
                 animationSpec = tween(durationMillis = 320),
                 label = "focusTimerProgress"
             )
-            Box(Modifier.size(176.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(194.dp).background(Brush.radialGradient(listOf(Cyan.copy(alpha = 0.16f), Gold.copy(alpha = 0.07f), Color.Transparent)), CircleShape), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(
                     progress = animatedTimerProgress,
                     modifier = Modifier.fillMaxSize(),
@@ -623,9 +644,10 @@ private fun FocusScreen(panel: Color, fg: Color, alerts: Boolean, ringtoneUri: S
 @Composable
 private fun SettingsScreen(panel: Color, fg: Color, updateStatus: String, updateBusy: Boolean, updateUrl: String?, checkUpdates: () -> Unit, dark: Boolean, setDark: (Boolean) -> Unit, sound: Boolean, setSound: (Boolean) -> Unit, alerts: Boolean, setAlerts: (Boolean) -> Unit, ringtoneUri: String?, chooseRingtone: () -> Unit) {
     val context = LocalContext.current
-    Card(colors = CardDefaults.cardColors(containerColor = panel), shape = RoundedCornerShape(22.dp), elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)) {
-        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text("تخصيص التجربة", color = fg, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+    Card(colors = CardDefaults.cardColors(containerColor = panel), shape = RoundedCornerShape(30.dp), elevation = CardDefaults.cardElevation(defaultElevation = 12.dp), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            Text("تخصيص التجربة", color = fg, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+            Text("تحكم في تفاصيل مساحتك الدراسية", color = fg.copy(alpha = 0.68f), fontSize = 13.sp)
             SettingRow("الوضع الداكن", dark, setDark, fg)
             SettingRow("صوت النقر داخل التطبيق", sound, setSound, fg)
             SettingRow("التنبيهات", alerts, setAlerts, fg)
@@ -686,6 +708,7 @@ private fun SettingsScreen(panel: Color, fg: Color, updateStatus: String, update
             var ownerTokenInput by remember { mutableStateOf(OwnerTokenVault.load(context).orEmpty()) }
             var ownerTokenSaved by remember { mutableStateOf(OwnerTokenVault.load(context).orEmpty().isNotBlank()) }
             var ownerBusy by remember { mutableStateOf(false) }
+            var ownerPreviewUrl by remember { mutableStateOf<String?>(null) }
             var ownerStatus by remember { mutableStateOf(if (ownerTokenSaved) "تم العثور على رمز المالك المحفوظ على هذا الجهاز." else "إدارة النشر متاحة للمالك بعد إعداد صلاحية المستودع.") }
             var withdrawTag by remember { mutableStateOf("") }
             var rollbackRef by remember { mutableStateOf("") }
@@ -704,7 +727,9 @@ private fun SettingsScreen(panel: Color, fg: Color, updateStatus: String, update
                     else -> "جارٍ إرسال طلب استرجاع الإصدار المستقر..."
                 }
                 ownerScope.launch {
-                    ownerStatus = dispatchStudyWorkflow(token, action, values)
+                    val result = dispatchStudyWorkflow(token, action, values)
+                    ownerStatus = result
+                    ownerPreviewUrl = if (action == "prepare") result.substringAfter("APK مباشر: ", "").takeIf { it.startsWith("https://") } else null
                     ownerBusy = false
                 }
             }
@@ -824,6 +849,12 @@ private fun SettingsScreen(panel: Color, fg: Color, updateStatus: String, update
                 enabled = ownerTokenSaved && !ownerBusy && rollbackRef.isNotBlank()
             ) { Text("استرجاع إصدار مستقر") }
             Text(ownerStatus, color = if (ownerStatus.contains("فشل") || ownerStatus.contains("تعذر")) Gold else Cyan, fontSize = 14.sp)
+            if (ownerPreviewUrl != null) {
+                Button(onClick = {
+                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(ownerPreviewUrl))) }
+                        .onFailure { Toast.makeText(context, "تعذر فتح رابط APK", Toast.LENGTH_SHORT).show() }
+                }, modifier = Modifier.fillMaxWidth()) { Text("تحميل نسخة التجربة APK مباشرة") }
+            }
             HorizontalDivider()
             Text("اللغة الحالية: العربية", color = fg)
             Text("صلاحيات إدارة التطبيقات والإشعارات ستحتاج موافقة صريحة، وتخضع لحدود نظام Android.", color = fg, fontSize = 14.sp)
@@ -941,7 +972,10 @@ private suspend fun pollStudyWorkflowResult(token: String, action: String, reque
         if (run != null && run.optString("status") == "completed") {
             if (run.optString("conclusion") == "success") {
                 return when (action) {
-                    "prepare" -> "تم تجهيز APK تجريبي وفحص توقيعه. لم يُنشر للطلاب ولم يُرسل إشعار. نزّله من GitHub Actions > Artifacts لاختباره على جهازك."
+                    "prepare" -> {
+                        val previewUrl = "https://github.com/zeidsherif93-hue/STUDY-APP/releases/download/owner-preview-${run.optInt("run_number")}/app-release.apk"
+                        "تم تجهيز نسخة التجربة وفحص توقيعها. لم تُنشر للطلاب. APK مباشر: $previewUrl"
+                    }
                     "publish" -> "تم بناء التحديث وفحص توقيعه ونشره للطلاب بنجاح. افتح «التحقق من وجود تحديث» لتنزيل النسخة المنشورة."
                     "withdraw" -> "تم سحب الإصدار المحدد بنجاح من صفحة تنزيلات الطلاب."
                     "test_notification" -> "نجح اختبار الإشعار: قبلت Firebase رسالة الاختبار."
