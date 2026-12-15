@@ -16,21 +16,8 @@ if (buildingRelease && !hasReleaseSigning) {
     throw GradleException("A permanent release signing key is required. Configure RELEASE_STORE_FILE, RELEASE_STORE_PASSWORD, RELEASE_KEY_ALIAS, and RELEASE_KEY_PASSWORD.")
 }
 
-// Release builds must always use the same permanent key. Debug builds retain the normal debug key.
+// The CI pipeline signs the unsigned release APK once with apksigner, enabling V1 and V2 together.
 android {
-    signingConfigs {
-        create("release") {
-            if (hasReleaseSigning) {
-                storeFile = file(releaseStoreFile!!)
-                storePassword = releaseStorePassword
-                keyAlias = releaseKeyAlias
-                keyPassword = releaseKeyPassword
-                // Keep both APK signature schemes enabled for broader installer compatibility.
-                enableV1Signing = true
-                enableV2Signing = true
-            }
-        }
-    }
     namespace = "com.elitepath.study"
     compileSdk = 35
     defaultConfig {
@@ -43,9 +30,7 @@ android {
     buildTypes {
         getByName("release") {
             isMinifyEnabled = false
-            // Let the Android Gradle Plugin sign the final APK once with the permanent key.
-            // V1 and V2 are enabled in the release signingConfig above.
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig = null
         }
     }
     buildFeatures {
@@ -71,4 +56,3 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
 }
-
